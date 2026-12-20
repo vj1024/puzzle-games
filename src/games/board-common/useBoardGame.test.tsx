@@ -194,6 +194,55 @@ describe('useBoardGame', () => {
     expect(ai.disposes).toBe(1);
   });
 
+  describe('awaitingHumans', () => {
+    // 着法 0 切换"由人操作"阶段（类似围棋进入/退出点目），不换手；其余着法同 fakeRules
+    const pauseRules: Rules<P, number> = {
+      toMove: p => (p.filter(m => m !== 0).length % 2) as 0 | 1,
+      play: (p, m) => {
+        const waiting = p.filter(x => x === 0).length % 2 === 1;
+        if (m === 0) return [...p, 0];
+        return waiting || m < 0 || p.includes(m) ? null : [...p, m];
+      },
+      outcome: () => null,
+      awaitingHumans: p => p.filter(m => m === 0).length % 2 === 1,
+    };
+    function setupPause() {
+      const ai = new FakeAi();
+      const hook = renderHook(() => useBoardGame<P, number>({ game: 'go', rules: pauseRules, createAi: () => ai }), { wrapper: RecordsProvider });
+      const g = () => hook.result.current;
+      act(() => g().start(PVE, []));
+      return { ai, g };
+    }
+
+    it('awaitingHumans 时不请求 AI', async () => {
+      const { ai, g } = setupPause();
+      act(() => { g().move(1); });
+      await ai.resolve(0); // AI 的着法让局面进入由人操作的阶段，此时轮到 AI
+      expect(g().aiThinking).toBe(false);
+      expect(g().isHumanTurn).toBe(true);
+      expect(ai.calls).toHaveLength(1);
+    });
+
+    it('awaitingHumans 时人机模式也能由人走', async () => {
+      const { ai, g } = setupPause();
+      act(() => { g().move(1); });
+      await ai.resolve(0);
+      let ok = false;
+      act(() => { ok = g().move(0); });
+      expect(ok).toBe(true);
+    });
+
+    it('离开 awaitingHumans 后轮到 AI 会继续请求', async () => {
+      const { ai, g } = setupPause();
+      act(() => { g().move(1); });
+      await ai.resolve(0);
+      act(() => { g().move(0); });
+      expect(g().aiThinking).toBe(true);
+      expect(ai.calls).toHaveLength(2);
+      expect(ai.calls[1][0]).toEqual([1, 0, 0]);
+    });
+  });
+
   it('start 新局会取消进行中的 AI', () => {
     const { ai, g, play, start } = setup();
     start(PVE);

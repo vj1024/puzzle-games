@@ -54,7 +54,8 @@ export function useBoardGame<P, M>(options: {
   const outcome = resigned ?? (position === null ? null : rules.outcome(position));
   const toMove: Player | null = position === null ? null : rules.toMove(position);
   const live = config !== null && position !== null && outcome === null;
-  const aiTurn = live && config.mode === 'pve' && toMove !== config.humanPlayer;
+  const waiting = position !== null && rules.awaitingHumans?.(position) === true;
+  const aiTurn = live && config.mode === 'pve' && !waiting && toMove !== config.humanPlayer;
   const aiThinking = aiTurn && aiError === null;
   const isHumanTurn = live && !aiTurn;
   const canUndo = live && positions.length > 1 && undoTarget(positions, rules, config) >= 0;

@@ -17,6 +17,8 @@ export interface Rules<P, M> {
   /** 非法着法返回 null */
   play(position: P, move: M): P | null;
   outcome(position: P): GameOutcome | null;
+  /** 为 true 时由人操作（如围棋点目）：不请求 AI，人机模式下人也可以走，不看 toMove */
+  awaitingHumans?(position: P): boolean;
 }
 
 /** 着法来源：本地 AI，将来也可以是网络对手 */

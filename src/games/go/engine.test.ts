@@ -91,6 +91,12 @@ describe('围棋规则', () => {
     expect(play(p, 4, 4)).not.toBeNull();
   });
 
+  it('点目阶段 awaitingHumans 为 true', () => {
+    const p = createGo(S);
+    expect(goRules.awaitingHumans!(p)).toBe(false);
+    expect(goRules.awaitingHumans!(goRules.play(goRules.play(p, pass)!, pass)!)).toBe(true);
+  });
+
   it('点目着法在对局阶段非法', () => {
     const p = createGo(S);
     expect(goRules.play(p, { type: 'score' })).toBeNull();
