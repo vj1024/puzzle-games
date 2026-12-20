@@ -65,10 +65,12 @@ export function useBoardGame<P, M>(options: {
   createAi: () => MoveSource<P, M>;
   /** 战绩分开统计的变体（由开局局面决定），如围棋的棋盘大小 */
   variant?: (initial: P) => string;
+  /** 轮到 AI 时，当前局面至少要展示多少毫秒 AI 才能落子（如等吃子提示播完）；AI 思考已超过就不再等 */
+  aiDelay?: (prev: P | undefined, next: P) => number;
   /** 进行中的对局存到 localStorage 的这个键（存开局局面 + 着法，恢复时重放），重新进入页面时继续 */
   saveKey?: string;
 }): BoardGame<P, M> {
-  const { game, rules, variant, saveKey } = options;
+  const { game, rules, variant, saveKey, aiDelay } = options;
   const createAiRef = useRef(options.createAi);
   const aiRef = useRef<MoveSource<P, M> | null>(null);
   const { saveBoardGameResult } = useRecords();
@@ -100,12 +102,20 @@ export function useBoardGame<P, M>(options: {
     if (!aiThinking || position === null || config === null) return;
     const ai = (aiRef.current ??= createAiRef.current());
     let stale = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const readyAt = Date.now() + (aiDelay?.(positions[positions.length - 2], position) ?? 0);
     ai.request(position, config.level).then(
       move => {
         if (stale) return;
         const next = rules.play(position, move);
-        if (next === null) setAiError('illegal');
-        else setLine(l => ({ positions: [...l.positions, next], moves: [...l.moves, move] }));
+        if (next === null) {
+          setAiError('illegal');
+          return;
+        }
+        const apply = () => setLine(l => ({ positions: [...l.positions, next], moves: [...l.moves, move] }));
+        const wait = readyAt - Date.now();
+        if (wait > 0) timer = setTimeout(apply, wait);
+        else apply();
       },
       (e: unknown) => {
         const msg = e instanceof Error ? e.message : String(e);
@@ -114,9 +124,10 @@ export function useBoardGame<P, M>(options: {
     );
     return () => {
       stale = true;
+      clearTimeout(timer);
       ai.cancel();
     };
-  }, [aiThinking, position, config, rules]);
+  }, [aiThinking, position, positions, config, rules, aiDelay]);
 
   useEffect(() => () => {
     aiRef.current?.dispose();

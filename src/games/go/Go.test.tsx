@@ -148,7 +148,7 @@ describe('围棋页面', () => {
     expect((screen.getByRole('button', { name: '开始对局' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('人机模式：人吃子后 AI 立即应一手，吃子提示仍然播完', async () => {
+  it('人机模式：人吃子后 AI 等提示播完才落子', async () => {
     const replies: GoMove[] = [{ type: 'play', index: 0 }, { type: 'play', index: 80 }]; // 白 (0,0)，再 (8,8)
     const engine: GoEngine = {
       request: () => Promise.resolve(replies.shift()!),
@@ -163,10 +163,32 @@ describe('围棋页面', () => {
     clickPoint(0, 1);
     await act(async () => {});
     clickPoint(1, 0); // 提掉 (0,0) 的白子
-    await act(async () => {}); // AI 立即下 (8,8)
-    expect(stones()).toBe(3);
+    await act(async () => {}); // AI 已算出 (8,8)，但要等提示播完才落子
+    expect(stones()).toBe(2);
     expect(document.querySelectorAll('[data-flash-step="0"]')).toHaveLength(2);
     expect(document.querySelectorAll('[data-vanish="2"]')).toHaveLength(1);
+    await act(async () => { await new Promise(r => setTimeout(r, 1700)); });
+    expect(stones()).toBe(3);
+    expect(document.querySelectorAll('[data-flash-step="0"]')).toHaveLength(2); // 仍是同一个提示（不重播）
+  });
+
+  it('减少动态效果时 AI 吃子后不等待', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce') }));
+    try {
+      const replies: GoMove[] = [{ type: 'play', index: 0 }, { type: 'play', index: 80 }];
+      const engine: GoEngine = { request: () => Promise.resolve(replies.shift()!), deadStones: () => Promise.resolve([]), cancel: () => {}, dispose: () => {} };
+      setIsolated(true);
+      renderGo(() => engine);
+      fireEvent.click(screen.getByRole('button', { name: '人机对战' }));
+      fireEvent.click(screen.getByRole('button', { name: '开始对局' }));
+      clickPoint(0, 1);
+      await act(async () => {});
+      clickPoint(1, 0);
+      await act(async () => {});
+      expect(stones()).toBe(3);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('人机模式进入点目自动判断死子', async () => {

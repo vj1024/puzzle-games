@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { RecordsProvider, useRecords } from '../../store/RecordsContext';
 import { useBoardGame } from './useBoardGame';
@@ -329,5 +329,52 @@ describe('useBoardGame 自动存档', () => {
     expect(mount().g().config).toBeNull();
     localStorage.setItem(KEY, JSON.stringify({ config: { mode: 'x' }, initial: [], moves: [], startedAt: 0 }));
     expect(mount().g().config).toBeNull();
+  });
+});
+
+describe('useBoardGame aiDelay', () => {
+  beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); });
+  afterEach(() => vi.useRealTimers());
+
+  function mount(delay: number) {
+    const ai = new FakeAi();
+    const aiDelay = vi.fn(() => delay);
+    const hook = renderHook(
+      () => useBoardGame<P, number>({ game: 'gomoku', rules: fakeRules, createAi: () => ai, aiDelay }),
+      { wrapper: RecordsProvider },
+    );
+    const g = () => hook.result.current;
+    act(() => g().start(PVE, []));
+    return { ai, g, aiDelay };
+  }
+
+  it('AI 结果先到也要等局面展示满 aiDelay 才落子', async () => {
+    const { ai, g, aiDelay } = mount(1000);
+    act(() => { g().move(1); });
+    expect(aiDelay).toHaveBeenLastCalledWith([], [1]);
+    await ai.resolve(2);
+    expect(g().position).toEqual([1]);
+    expect(g().aiThinking).toBe(true);
+    act(() => vi.advanceTimersByTime(999));
+    expect(g().position).toEqual([1]);
+    act(() => vi.advanceTimersByTime(1));
+    expect(g().position).toEqual([1, 2]);
+  });
+
+  it('AI 思考比 aiDelay 久时不额外等待', async () => {
+    const { ai, g } = mount(1000);
+    act(() => { g().move(1); });
+    act(() => vi.advanceTimersByTime(1500));
+    await ai.resolve(2);
+    expect(g().position).toEqual([1, 2]);
+  });
+
+  it('等待期间开新局，迟到的着法被丢弃', async () => {
+    const { ai, g } = mount(1000);
+    act(() => { g().move(1); });
+    await ai.resolve(2);
+    act(() => g().start(PVP, []));
+    act(() => vi.advanceTimersByTime(2000));
+    expect(g().positions).toEqual([[]]);
   });
 });

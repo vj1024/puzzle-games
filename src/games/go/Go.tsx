@@ -42,6 +42,11 @@ function captureFlash(positions: GoPosition[]): BoardFlash | undefined {
   return undefined;
 }
 
+/** 吃子提示两步各 0.8 秒（见 GridBoard 的 FLASH_STEP_S），播完 AI 才落子；减少动态效果时不播也不等 */
+const CAPTURE_FLASH_MS = 1600;
+const waitForCaptureFlash = (prev: GoPosition | undefined, next: GoPosition) =>
+  prev && captureInfo(prev, next) && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? CAPTURE_FLASH_MS : 0;
+
 /** KataGo WASM 用了多线程，需要 SharedArrayBuffer */
 const isolated = () => window.crossOriginIsolated === true;
 
@@ -52,7 +57,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
   const createRef = useRef(createAi);
   const aiRef = useRef<GoEngine | null>(null);
   const getAi = useCallback(() => (aiRef.current ??= createRef.current()), []);
-  const game = useBoardGame<GoPosition, GoMove>({ game: 'go', rules: goRules, createAi: getAi, variant: goVariant, saveKey: 'boardGameSave:go' });
+  const game = useBoardGame<GoPosition, GoMove>({ game: 'go', rules: goRules, createAi: getAi, variant: goVariant, saveKey: 'boardGameSave:go', aiDelay: waitForCaptureFlash });
   const { getBoardGameStats } = useRecords();
   const [dismissed, setDismissed] = useState(false);
   // 判死子：双人模式手动请求的局面、失败的局面（人机模式的请求由 enteredScoring 推导）
