@@ -33,8 +33,11 @@ export async function startSession(factory: EmscriptenFactory, model: Uint8Array
   ].join('\n') + '\n';
   const waiters = new Map<string, { resolve(r: KataGoResponse): void; reject(e: Error): void }>();
   let lastError = '';
+  // 引擎 abort 后整个会话失效：之后的请求立即失败（AIClient 随即丢掉 worker、下次重建），不必等超时
+  let dead: Error | null = null;
 
   const failAll = (reason: string) => {
+    dead = new Error(reason);
     for (const w of waiters.values()) w.reject(new Error(reason));
     waiters.clear();
   };
@@ -65,6 +68,7 @@ export async function startSession(factory: EmscriptenFactory, model: Uint8Array
   const send = (obj: object) => mod.ccall('katago_input', null, ['string'], [JSON.stringify(obj)]);
   return {
     analyze: q => new Promise((resolve, reject) => {
+      if (dead) return reject(dead);
       waiters.set(q.id, { resolve, reject });
       send(q);
     }),

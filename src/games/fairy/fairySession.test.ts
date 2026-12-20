@@ -5,9 +5,11 @@ import { startFairy, type FairyFactory } from './fairySession';
 function fakeEngine(reply: (n: number) => string | null = () => 'bestmove e2e4 ponder e7e5') {
   const sent: string[] = [];
   let print: (l: string) => void = () => {};
+  let abort: (reason: unknown) => void = () => {};
   let searches = 0;
   const factory: FairyFactory = async options => {
     print = options.print;
+    abort = r => options.onAbort?.(r);
     return {
       ccall: (_fn, _r, _t, [cmd]) => {
         sent.push(cmd);
@@ -20,7 +22,7 @@ function fakeEngine(reply: (n: number) => string | null = () => 'bestmove e2e4 p
       },
     };
   };
-  return { factory, sent };
+  return { factory, sent, abort: (r: unknown) => abort(r) };
 }
 
 const search = { variant: 'chess', moves: ['e2e4'], skill: 3, movetimeMs: 500 };
@@ -77,6 +79,16 @@ describe('Fairy-Stockfish 会话', () => {
     await first;
     await queuedFails;
     expect(sent.filter(c => c.startsWith('go'))).toHaveLength(1);
+  });
+
+  it('引擎 abort 后，后续请求立即失败', async () => {
+    const { factory, abort, sent } = fakeEngine();
+    const s = await startFairy(factory);
+    abort('RuntimeError: unreachable');
+    const t = performance.now();
+    await expect(s.bestMove(search)).rejects.toThrow(/aborted|unreachable/);
+    expect(performance.now() - t).toBeLessThan(50);
+    expect(sent.filter(c => c.startsWith('go'))).toHaveLength(0);
   });
 
   it('bestmove (none) 时失败', async () => {

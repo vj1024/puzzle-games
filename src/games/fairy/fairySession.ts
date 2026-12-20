@@ -32,6 +32,8 @@ export async function startFairy(factory: FairyFactory, wasmBinary?: Uint8Array)
   // 当前等待的行（uciok 或 bestmove）
   let waiting: { match(line: string): boolean; resolve(line: string): void; reject(e: Error): void } | null = null;
   let lastError = '';
+  // 引擎 abort 后整个会话失效：之后的请求立即失败（AIClient 随即丢掉 worker、下次重建），不必等超时
+  let dead: Error | null = null;
 
   const mod = await factory({
     print: line => {
@@ -43,9 +45,10 @@ export async function startFairy(factory: FairyFactory, wasmBinary?: Uint8Array)
     },
     printErr: line => { lastError = line.slice(0, 300); },
     onAbort: reason => {
+      dead = new Error(lastError || `Fairy-Stockfish aborted: ${String(reason)}`);
       const w = waiting;
       waiting = null;
-      w?.reject(new Error(lastError || `Fairy-Stockfish aborted: ${String(reason)}`));
+      w?.reject(dead);
     },
     ...(wasmBinary ? { wasmBinary } : {}),
   });
@@ -61,6 +64,7 @@ export async function startFairy(factory: FairyFactory, wasmBinary?: Uint8Array)
   let chain: Promise<unknown> = Promise.resolve();
 
   async function run(s: FairySearch, signal?: AbortSignal): Promise<string> {
+    if (dead) throw dead;
     if (signal?.aborted) throw new Error('cancelled');
     if (s.variant !== variant) {
       send(`setoption name UCI_Variant value ${s.variant}`);

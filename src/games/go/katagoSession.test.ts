@@ -3,8 +3,11 @@ import { startSession, type EmscriptenFactory } from './katagoSession';
 import type { KataGoQuery } from './katagoQuery';
 
 /** 假引擎：每收到一行查询，先吐出 lines 里的预置行（{{id}} 换成查询 id） */
+let abortEngine: (reason: unknown) => void = () => {};
+
 function fakeFactory(lines: string[]): EmscriptenFactory {
   return async options => {
+    abortEngine = r => options.onAbort?.(r);
     options.preRun.forEach(f => f({ FS: { writeFile: () => {} }, ccall: () => {} }));
     return {
       FS: { writeFile: () => {} },
@@ -27,6 +30,14 @@ describe('KataGo 会话', () => {
       '{"id":"{{id}}","isDuringSearch":false,"moveInfos":[{"move":"E5","order":0}]}',
     ]), new Uint8Array());
     await expect(s.analyze(query)).resolves.toMatchObject({ moveInfos: [{ move: 'E5', order: 0 }] });
+  });
+
+  it('引擎 abort 后，后续请求立即失败', async () => {
+    const s = await startSession(fakeFactory([]), new Uint8Array());
+    abortEngine('RuntimeError: unreachable');
+    const t = performance.now();
+    await expect(s.analyze(query)).rejects.toThrow(/aborted|unreachable/);
+    expect(performance.now() - t).toBeLessThan(50);
   });
 
   it('error 行让请求失败', async () => {
