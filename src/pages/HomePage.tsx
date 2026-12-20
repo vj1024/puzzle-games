@@ -8,7 +8,8 @@ const XIANGQI_ICON = (
   <svg viewBox="0 0 1 1" className={styles.pieceIcon} aria-hidden>
     <circle cx={0.5} cy={0.5} r={0.46} fill="var(--color-surface-card)" stroke="var(--color-error)" strokeWidth={0.04} />
     <circle cx={0.5} cy={0.5} r={0.38} fill="none" stroke="var(--color-error)" strokeWidth={0.02} />
-    <text x={0.5} y={0.5} fill="var(--color-error)" fontSize={0.52} fontWeight={600} textAnchor="middle" dominantBaseline="central">帅</text>
+    {/* 正常字号排版再缩小：字号小于 1px 时部分浏览器字不居中 */}
+    <text transform="translate(0.5 0.5) scale(0.01)" fill="var(--color-error)" fontSize={52} fontWeight={600} textAnchor="middle" dominantBaseline="central">帅</text>
   </svg>
 );
 

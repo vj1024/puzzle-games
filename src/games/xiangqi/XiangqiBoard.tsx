@@ -9,6 +9,8 @@ const NAMES = {
   b: { k: '将', a: '士', b: '象', n: '馬', r: '車', c: '砲', p: '卒' },
 } as const;
 const c = (i: number) => i + 0.5;
+/** 文字按正常字号排版再缩小 100 倍：字号小于 1px 时部分浏览器（平板上）算基线有误差，字不居中 */
+const TEXT_AT = (x: number, y: number) => `translate(${x} ${y}) scale(0.01)`;
 
 /** 9×10 交叉点棋盘：先点己方棋子、再点可走点走子。viewBox 每格 1 单位，交叉点在格子中心 */
 export function XiangqiBoard({ position, orientation, disabled, label, announce, onMove }: {
@@ -89,7 +91,7 @@ export function XiangqiBoard({ position, orientation, disabled, label, announce,
             </g>
           ))}
         </g>
-        <text x={4.5} y={5} className={styles.river} textAnchor="middle" dominantBaseline="central">{t('xiangqi.river')}</text>
+        <text transform={TEXT_AT(4.5, 5)} className={styles.river} textAnchor="middle" dominantBaseline="central">{t('xiangqi.river')}</text>
         {/* 上一手起止点：棋子背后的实心底色 */}
         {lastSquares.map(sq => {
           const { x, y } = xy(sq);
@@ -105,7 +107,7 @@ export function XiangqiBoard({ position, orientation, disabled, label, announce,
               className={`${p.color === 'r' ? styles.red : styles.black} ${moved ? styles.moved : ''}`}>
               <circle cx={c(x)} cy={c(y)} r={0.44} className={styles.disc} />
               <circle cx={c(x)} cy={c(y)} r={0.37} className={styles.inner} />
-              <text x={c(x)} y={c(y)} className={styles.glyph} textAnchor="middle" dominantBaseline="central">{NAMES[p.color][p.type]}</text>
+              <text transform={TEXT_AT(c(x), c(y))} className={styles.glyph} textAnchor="middle" dominantBaseline="central">{NAMES[p.color][p.type]}</text>
             </g>
           );
         })}
