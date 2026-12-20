@@ -9,6 +9,8 @@
 | react-router-dom | 7.18.8 | MIT | https://github.com/remix-run/react-router |
 | i18next | 26.7.2 | MIT | https://github.com/i18next/i18next |
 | react-i18next | 17.0.7 | MIT | https://github.com/i18next/react-i18next |
+| chess.js | 1.4.0 | BSD-2-Clause | https://github.com/jhlywa/chess.js |
+| cburnett 国际象棋棋子（`src/games/chess/pieces/`，原样未改） | lichess 仓库 `public/piece/cburnett` | GPLv2+（作者 Colin M.L. Burnett） | https://github.com/lichess-org/lila |
 
 开发期工具（Vite、TypeScript、ESLint、Vitest 等）不进入构建产物，未列出。
 
@@ -32,3 +34,13 @@
 | Emscripten 运行时 | 4.0.21 | MIT / University of Illinois NCSA | https://github.com/emscripten-core/emscripten |
 
 构建脚本 `scripts/build-katago-wasm.py` 与 `scripts/katago-entry.cpp` 改编自 [Sir-Teo/web-katrain](https://github.com/Sir-Teo/web-katrain)（MIT，许可证见 `scripts/web-katrain-LICENSE`）。
+
+国际象棋（及将来的中国象棋）AI 的 WebAssembly 引擎（`public/fairy-stockfish/`）由 `scripts/build-fairy-stockfish-wasm.py` 从源码编译，包含以下组件；许可证全文见 [`public/fairy-stockfish/NOTICE.txt`](public/fairy-stockfish/NOTICE.txt)。
+
+| 组件 | 版本 | 许可证 | 源码 |
+|---|---|---|---|
+| Fairy-Stockfish（WASM 分支） | rev 718ebc6801702408f6650598cc52bcf87946696c | GPL-3.0 | https://github.com/fairy-stockfish/fairy-stockfish.wasm |
+| musl libc | 随 Emscripten 4.0.21 | MIT | https://musl.libc.org |
+| Emscripten 运行时 | 4.0.21 | MIT / University of Illinois NCSA | https://github.com/emscripten-core/emscripten |
+
+本项目对引擎的改动：`src/emscripten/utils.h` 换成 `scripts/fairy-stockfish-utils.h`（输入改为线程安全队列），删除 `src/Makefile` 中新版 clang 不支持的 `-fexperimental-new-pass-manager`；编译时不带 NNUE 网络。

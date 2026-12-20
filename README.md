@@ -74,9 +74,18 @@
 - 吃子时先闪围住对方的子、再闪被提的子后消失；点到不能落子的点（自杀、打劫）会提示原因
 - 人机战绩按棋盘大小分开统计
 
+### 5. 国际象棋（Chess）
+
+- 完整 FIDE 规则（[chess.js](https://github.com/jhlywa/chess.js)）：王车易位、吃过路兵、升变；将死、逼和、子力不足，以及**三次重复、50 回合自动判和**（不需要申请）
+- 先点己方棋子、再点可走点走子（空格画圆点、可吃的子画圆环）；走到底线时弹出升变选子，可取消
+- 人执黑时棋盘翻转；上一手起止格、被将军的王所在格高亮，并提示"将军！"
+- 人机 AI 为 [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish)（自行从源码编译成 WebAssembly）：5 档对应 Skill Level -15 / -5 / 3 / 10 / 20，每步思考 0.2 / 0.3 / 0.5 / 1 / 2 秒
+- 引擎**不带 NNUE 神经网络**（官方网络 47.7 MB，不适合网页），用经典评估，wasm 约 1 MB；同样需要跨源隔离
+- 棋子图形为 lichess 的 cburnett（Colin M.L. Burnett，GPLv2+）
+
 ### 后续棋类
 
-国际象棋、中国象棋将依次加入，设计见 `docs/superpowers/specs/2026-12-20-board-games-design.md`。
+中国象棋将接着加入（复用同一个 Fairy-Stockfish 引擎），设计见 `docs/superpowers/specs/2026-12-20-board-games-design.md`。
 
 ## 技术架构
 
@@ -99,11 +108,15 @@
 puzzle-games/
 ├── public/
 │   ├── favicon.svg
-│   └── katago/               # KataGo WASM 引擎、网络、许可证（npm run build:katago 生成，已提交）
+│   ├── katago/               # KataGo WASM 引擎、网络、许可证（npm run build:katago 生成，已提交）
+│   └── fairy-stockfish/      # Fairy-Stockfish WASM 引擎、许可证（npm run build:fairy 生成，已提交）
 ├── scripts/
 │   ├── build-katago-wasm.py  # 从 KataGo 源码编译 WASM（改编自 web-katrain）
 │   ├── katago-entry.cpp
-│   └── katago-smoke.mjs      # 引擎冒烟测试（npm run smoke:katago）
+│   ├── katago-smoke.mjs      # 引擎冒烟测试（npm run smoke:katago）
+│   ├── build-fairy-stockfish-wasm.py  # 从 Fairy-Stockfish 源码编译 WASM
+│   ├── fairy-stockfish-utils.h        # 引擎输入补丁（线程安全队列）
+│   └── fairy-smoke.mjs                # 引擎冒烟测试（npm run smoke:fairy）
 ├── src/
 │   ├── main.tsx              # 入口（BrowserRouter basename=/games）
 │   ├── App.tsx               # 根组件（路由、布局）
@@ -139,6 +152,7 @@ puzzle-games/
 │   │   │   ├── aiClient.ts             # Web Worker 封装：取消、超时、丢弃过期结果
 │   │   │   ├── GameSetup.tsx           # 开局设置面板
 │   │   │   ├── GameControls.tsx        # 对局操作栏
+│   │   │   ├── download.ts             # 带进度的下载（引擎保活用）
 │   │   │   ├── GridBoard.tsx           # 通用 N 路 SVG 棋盘（落子预览、点目标记）
 │   │   │   └── gridCoords.ts           # 点击坐标换算、星位
 │   │   ├── gomoku/
@@ -149,16 +163,25 @@ puzzle-games/
 │   │   │   ├── renju.ts                # 连珠禁手判断
 │   │   │   ├── ai.ts                   # AI（纯函数）
 │   │   │   └── ai.worker.ts            # AI worker 入口
-│   │   └── go/
-│   │       ├── Go.tsx                  # 页面（对局、点目）
-│   │       ├── ScorePanel.tsx          # 点目面板
-│   │       ├── engine.ts               # 提子、劫、停一手、点目阶段
-│   │       ├── zobrist.ts              # 全局局面哈希（超级劫）
-│   │       ├── scoring.ts              # 中国规则数子
-│   │       ├── katagoQuery.ts          # KataGo 查询、按难度选着、死子判断
-│   │       ├── katagoSession.ts        # KataGo WASM 收发封装
-│   │       ├── katago.worker.ts        # KataGo worker 入口
-│   │       └── goAI.ts                 # 主线程侧的引擎接口
+│   │   ├── go/
+│   │   │   ├── Go.tsx                  # 页面（对局、点目）
+│   │   │   ├── ScorePanel.tsx          # 点目面板
+│   │   │   ├── engine.ts               # 提子、劫、停一手、点目阶段
+│   │   │   ├── zobrist.ts              # 全局局面哈希（超级劫）
+│   │   │   ├── scoring.ts              # 中国规则数子
+│   │   │   ├── katagoQuery.ts          # KataGo 查询、按难度选着、死子判断
+│   │   │   ├── katagoSession.ts        # KataGo WASM 收发封装
+│   │   │   ├── katago.worker.ts        # KataGo worker 入口
+│   │   │   └── goAI.ts                 # 主线程侧的引擎接口
+│   │   ├── fairy/                      # Fairy-Stockfish 接入（国际象棋、象棋共用）
+│   │   │   ├── fairySession.ts         # UCI 收发、搜索串行、中止
+│   │   │   ├── fairy.worker.ts         # worker 入口
+│   │   │   └── fairyAI.ts              # 主线程侧的 MoveSource
+│   │   └── chess/
+│   │       ├── Chess.tsx               # 页面
+│   │       ├── ChessBoard.tsx          # 8×8 棋盘（点选走子、升变选子）
+│   │       ├── engine.ts               # chess.js 适配、自动判和
+│   │       └── pieces/                 # cburnett 棋子 SVG
 │   ├── hooks/                # 通用 hooks
 │   │   ├── useTimer.ts       # 计时 hook
 │   │   └── useLocalStorage.ts # localStorage 封装
@@ -189,6 +212,7 @@ puzzle-games/
 | `/sudoku`         | 数独    | 游戏页面              |
 | `/gomoku`         | 五子棋   | 游戏页面（开局设置 → 对局）    |
 | `/go`             | 围棋    | 游戏页面（开局设置 → 对局 → 点目） |
+| `/chess`          | 国际象棋  | 游戏页面（开局设置 → 对局）    |
 | `/history`        | 历史记录  | 所有已完成对局          |
 
 ### 设计规范
@@ -240,7 +264,7 @@ interface StorageSchema {
   history: Array<   // 已完成对局，最新在前，最多 1000 条
     | { game: 'sliding-puzzle'; size: number; time: number; steps: number; completedAt: number }
     | { game: 'sudoku'; difficulty: string; time: number; completedAt: number }
-    | { game: 'gomoku' | 'go'; variant?: string /* 围棋：棋盘大小 */; mode: 'pvp' | 'pve'; level?: 1|2|3|4|5; humanPlayer?: 0|1;
+    | { game: 'gomoku' | 'go' | 'chess'; variant?: string /* 围棋：棋盘大小 */; mode: 'pvp' | 'pve'; level?: 1|2|3|4|5; humanPlayer?: 0|1;
         winner: 0 | 1 | null; reason: string; moves: number; time: number; completedAt: number }
   >;
   settings: {
@@ -250,7 +274,8 @@ interface StorageSchema {
   slidingPuzzleSize: string; // 华容道上次选择的尺寸
   'boardGameConfig:gomoku': { mode; humanPlayer; level; rule: 'freestyle' | 'renju' }; // 五子棋上次的开局设置
   'boardGameConfig:go': { mode; humanPlayer; level; size: 9 | 13 | 19 };            // 围棋上次的开局设置
-  'boardGameSave:gomoku' | 'boardGameSave:go': {  // 进行中的对局（恢复时重放校验）
+  'boardGameConfig:chess': { mode; humanPlayer; level };                           // 国际象棋上次的开局设置
+  'boardGameSave:gomoku' | 'boardGameSave:go' | 'boardGameSave:chess': {  // 进行中的对局（恢复时重放校验）
     config: { mode; humanPlayer; level }; initial: Position; moves: Move[]; startedAt: number;
   };
 }
@@ -287,7 +312,7 @@ interface StorageSchema {
 
 - [x] M1：GPL-3.0 许可证、棋类公共层、五子棋（无禁手 / 连珠，5 档自研 AI）
 - [x] M2：围棋（9/13/19 路，中国规则数子，AI 基于 KataGo）
-- [ ] M3：国际象棋（chess.js 规则，Fairy-Stockfish AI）
+- [x] M3：国际象棋（chess.js 规则，Fairy-Stockfish AI）
 - [ ] M4：中国象棋（自研规则，Fairy-Stockfish AI）
 
 ## 许可证
@@ -301,7 +326,7 @@ npm install
 npm run dev     # 开发服务器
 npm run build   # 生产构建
 npm run lint    # 代码检查
-npx vitest      # 运行测试（含真实 KataGo 引擎的自对弈测试，约 50 秒）
+npx vitest      # 运行测试（含真实 KataGo、Fairy-Stockfish 引擎的自对弈测试，约 50 秒）
 ```
 
 ### 重新编译 KataGo 引擎
@@ -318,6 +343,15 @@ npm run smoke:katago   # 冒烟测试
 
 同一工具链两次构建的产物逐字节一致，可对照 `public/katago/SHA256SUMS` 复核。
 
+### 重新编译 Fairy-Stockfish 引擎
+
+`public/fairy-stockfish/` 已提交，平时不用编译。用同一套 Emscripten 4.0.21（见上），脚本会自动拉取固定版本的源码并打补丁，约 1 分钟：
+
+```bash
+npm run build:fairy    # 产物写入 public/fairy-stockfish/，含 SHA256SUMS 与 NOTICE.txt
+npm run smoke:fairy    # 冒烟测试（国际象棋、象棋各难度与 stop）
+```
+
 ### 部署
 
 `npm run build` 后把 `dist/` 放到 Web 服务器的 `/games/` 下，未知路径回落到 `index.html`。nginx 示例：
@@ -327,9 +361,23 @@ location = /games { return 301 /games/; }
 location /games/ {
     root /var/www;                         # 文件位于 /var/www/games/
     try_files $uri $uri/ /games/index.html;
-    # 围棋 AI（多线程 WASM）需要跨源隔离
+    add_header Cache-Control "no-cache";   # 页面、引擎文件名不带哈希：每次确认，未变时回 304
+    # 围棋、国际象棋 AI（多线程 WASM）需要跨源隔离
     add_header Cross-Origin-Opener-Policy same-origin always;
     add_header Cross-Origin-Embedder-Policy require-corp always;
+    gzip_vary on;
+    gzip_types text/css application/javascript application/wasm image/svg+xml;
+}
+# Vite 产物文件名带内容哈希：长期缓存；缺失时直接 404，不回落到 index.html
+location /games/assets/ {
+    root /var/www;
+    try_files $uri =404;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    # location 里写了 add_header 就不继承外层的，跨源隔离头要再写一遍
+    add_header Cross-Origin-Opener-Policy same-origin always;
+    add_header Cross-Origin-Embedder-Policy require-corp always;
+    gzip_vary on;
+    gzip_types text/css application/javascript image/svg+xml;
 }
 ```
 
