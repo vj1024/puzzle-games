@@ -54,5 +54,8 @@
     "title": "History",
     "empty": "No completed records yet",
     "steps": "steps"
+  },
+  "footer": {
+    "source": "Source code"
   }
 }

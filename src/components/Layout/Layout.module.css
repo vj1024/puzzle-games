@@ -64,6 +64,17 @@
   padding: var(--space-lg);
 }
 
+.footer {
+  text-align: center;
+  font: var(--text-caption);
+  color: var(--color-muted);
+  padding: var(--space-lg) 0;
+}
+
+.footer a {
+  color: inherit;
+}
+
 @media (max-width: 767px) {
   .header {
     height: 48px;

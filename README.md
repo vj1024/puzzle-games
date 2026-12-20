@@ -206,6 +206,10 @@ interface StorageSchema {
 - PWA 支持（离线可玩）
 - 深色模式
 
+## 许可证
+
+本项目以 [GPL-3.0-or-later](LICENSE) 发布；所用第三方组件及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
 ## 快速开始
 
 ```bash

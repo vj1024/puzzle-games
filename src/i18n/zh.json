@@ -54,5 +54,8 @@
     "title": "历史记录",
     "empty": "暂无完成记录",
     "steps": "步"
+  },
+  "footer": {
+    "source": "源码"
   }
 }
