@@ -139,5 +139,15 @@
       "ko": "Can't play here: ko (no immediate recapture)",
       "occupied": "Can't play here"
     }
+  },
+  "chess": {
+    "promote": "Promote to",
+    "cancel": "Cancel",
+    "piece": {
+      "q": "Queen",
+      "r": "Rook",
+      "b": "Bishop",
+      "n": "Knight"
+    }
   }
 }
