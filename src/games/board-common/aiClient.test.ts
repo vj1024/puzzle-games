@@ -168,6 +168,26 @@ describe('AIClient cancelByMessage', () => {
   });
 });
 
+describe('AIClient 保活', () => {
+  it('收到 { id, alive } 就重新计时：只要有进展就不超时', async () => {
+    vi.useFakeTimers();
+    const { client, workers } = setup({ cancelByMessage: true, timeoutMs: 1000 });
+    const p = client.request('a', 1);
+    let settled = false;
+    p.then(() => { settled = true; }, () => { settled = true; });
+    const id = workers[0].lastId();
+    for (let i = 0; i < 5; i++) {
+      vi.advanceTimersByTime(900);
+      workers[0].reply({ id, alive: true });
+    }
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    workers[0].reply({ id: id + 99, alive: true }); // 别的 id 不算
+    vi.advanceTimersByTime(1000);
+    await expect(p).rejects.toThrow(AI_TIMEOUT);
+  });
+});
+
 describe('serveAI', () => {
   it('serveAI 回传结果与错误', async () => {
     const out: unknown[] = [];

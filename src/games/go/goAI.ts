@@ -4,8 +4,8 @@ import type { GoMove, GoPosition } from './engine';
 
 export type GoTask = { task: 'move' | 'ownership'; position: GoPosition };
 
-/** 首次下载引擎（约 5.6 MB）可能较慢 */
-const TIMEOUT_MS = 60_000;
+/** 无进展超时：思考最长约 5 秒；首次下载引擎时 worker 持续报告进度，只要还在收数据就不超时 */
+const TIMEOUT_MS = 30_000;
 
 /** 主线程侧的 KataGo：走子与点目共用一个 worker，后来的请求取代前一个 */
 export class GoAI implements MoveSource<GoPosition, GoMove> {

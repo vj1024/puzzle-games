@@ -15,7 +15,8 @@ export const AI_CANCELLED = 'cancelled';
 export const AI_TIMEOUT = 'timeout';
 
 interface Request { id: number; position: unknown; level: Level }
-type Response = { id: number; move: unknown } | { id: number; error: string };
+/** alive：worker 报告仍有进展（如引擎还在下载），重新开始计时 */
+type Response = { id: number; move: unknown } | { id: number; error: string } | { id: number; alive: true };
 
 interface Pending<M> {
   id: number;
@@ -88,7 +89,8 @@ export class AIClient<P, M> implements MoveSource<P, M> {
     const worker = this.createWorker();
     worker.onmessage = ({ data }) => {
       const res = data as Response;
-      if ('error' in res) this.fail(res.id, new Error(res.error));
+      if ('alive' in res) this.keepAlive(res.id);
+      else if ('error' in res) this.fail(res.id, new Error(res.error));
       else this.settle(res.id, null, res.move as M);
     };
     worker.onerror = () => {
@@ -99,6 +101,13 @@ export class AIClient<P, M> implements MoveSource<P, M> {
     };
     this.worker = worker;
     return worker;
+  }
+
+  private keepAlive(id: number): void {
+    const p = this.pending;
+    if (!p || p.id !== id) return;
+    clearTimeout(p.timer);
+    p.timer = setTimeout(() => this.fail(id, new Error(AI_TIMEOUT)), this.timeoutMs);
   }
 
   /** 请求出错或超时；发消息取消的引擎此时可能已崩溃或卡住，丢掉 worker，下次请求重建 */

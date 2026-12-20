@@ -12,6 +12,7 @@ export type EmscriptenFactory = (options: {
   print: (line: string) => void;
   printErr: (line: string) => void;
   onAbort?: (reason: unknown) => void;
+  wasmBinary?: Uint8Array;
 }) => Promise<EmscriptenModule>;
 
 export interface KataGoSession {
@@ -20,8 +21,8 @@ export interface KataGoSession {
   terminate(id: string): void;
 }
 
-/** model 为 .bin.gz 原样字节（KataGo 自己解压） */
-export async function startSession(factory: EmscriptenFactory, model: Uint8Array, threads = 2): Promise<KataGoSession> {
+/** model 为 .bin.gz 原样字节（KataGo 自己解压）；wasmBinary 为预先下载好的 katago.wasm（不传则由 katago.js 自己下载） */
+export async function startSession(factory: EmscriptenFactory, model: Uint8Array, threads = 2, wasmBinary?: Uint8Array): Promise<KataGoSession> {
   const config = [
     'logToStderr = true',
     'reportAnalysisWinratesAs = BLACK',
@@ -58,6 +59,7 @@ export async function startSession(factory: EmscriptenFactory, model: Uint8Array
       if (/error|exception|failed/i.test(line)) lastError = line.slice(0, 300);
     },
     onAbort: reason => failAll(lastError || `KataGo aborted: ${String(reason)}`),
+    ...(wasmBinary ? { wasmBinary } : {}),
   });
 
   const send = (obj: object) => mod.ccall('katago_input', null, ['string'], [JSON.stringify(obj)]);

@@ -29,7 +29,9 @@ describe.skipIf(!available)('KataGo WASM（Node）', () => {
 
   beforeAll(async () => {
     const factory = (await import(/* @vite-ignore */ pathToFileURL(dir + 'katago.js').href)).default as EmscriptenFactory;
-    session = await startSession(factory, new Uint8Array(readFileSync(dir + 'g170-b6c96.bin.gz')), 1);
+    // 与浏览器 worker 一样传入预先读好的 wasm
+    const wasm = new Uint8Array(readFileSync(dir + 'katago.wasm'));
+    session = await startSession(factory, new Uint8Array(readFileSync(dir + 'g170-b6c96.bin.gz')), 1, wasm);
   }, 60_000);
 
   afterAll(() => {
