@@ -58,7 +58,7 @@ export class AIClient<P, M> implements MoveSource<P, M> {
     }
     const id = this.nextId++;
     return new Promise<M>((resolve, reject) => {
-      const timer = setTimeout(() => this.settle(id, new Error(AI_TIMEOUT)), this.timeoutMs);
+      const timer = setTimeout(() => this.fail(id, new Error(AI_TIMEOUT)), this.timeoutMs);
       this.pending = { id, resolve, reject, timer };
       worker.postMessage({ id, position, level } satisfies Request);
     });
@@ -88,7 +88,7 @@ export class AIClient<P, M> implements MoveSource<P, M> {
     const worker = this.createWorker();
     worker.onmessage = ({ data }) => {
       const res = data as Response;
-      if ('error' in res) this.settle(res.id, new Error(res.error));
+      if ('error' in res) this.fail(res.id, new Error(res.error));
       else this.settle(res.id, null, res.move as M);
     };
     worker.onerror = () => {
@@ -99,6 +99,16 @@ export class AIClient<P, M> implements MoveSource<P, M> {
     };
     this.worker = worker;
     return worker;
+  }
+
+  /** 请求出错或超时；发消息取消的引擎此时可能已崩溃或卡住，丢掉 worker，下次请求重建 */
+  private fail(id: number, error: Error): void {
+    if (this.pending?.id !== id) return;
+    this.settle(id, error);
+    if (this.cancelByMessage) {
+      this.worker?.terminate();
+      this.worker = null;
+    }
   }
 
   private settle(id: number, error: Error | null, move?: M): void {

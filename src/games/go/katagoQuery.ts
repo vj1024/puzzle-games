@@ -97,10 +97,9 @@ function preferences(res: KataGoResponse, p: GoPosition, level: Level, random: (
   }
   const policy = res.policy ?? [];
   const order = policy.map((_, i) => i).filter(i => policy[i] > 0).sort((a, b) => policy[b] - policy[a]);
-  // 停一手只在它是策略最大值时才考虑
-  const best = order[0];
+  // 停一手只在它是策略最大值时才考虑，而且此时直接停（否则低档在终局迟迟不停、乱填自己的眼）
+  if (order[0] === n) return order.map(i => (i === n ? { type: 'pass' } : { type: 'play', index: i }));
   let ranked = order.filter(i => i !== n);
-  if (best === n) ranked = [n, ...ranked];
   if (level === 1) ranked = [...sampleFirst(ranked.slice(0, LEVEL1_TOP), policy, LEVEL1_TEMPERATURE, random), ...ranked.slice(LEVEL1_TOP)];
   if (level === 2) ranked = [...sampleFirst(ranked.slice(0, LEVEL2_TOP), policy, LEVEL2_TEMPERATURE, random), ...ranked.slice(LEVEL2_TOP)];
   return ranked.map(i => (i === n ? { type: 'pass' } : { type: 'play', index: i }));

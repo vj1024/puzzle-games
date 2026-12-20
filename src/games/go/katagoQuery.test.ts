@@ -48,6 +48,14 @@ describe('KataGo 查询', () => {
     }
   });
 
+  it('pickMove 1、2 档：停一手是策略最大值时直接停一手', () => {
+    const entries: [number, number][] = Array.from({ length: 30 }, (_, i) => [i, 0.01]);
+    const res: KataGoResponse = { id: 'x', policy: policyOf(9, entries, 0.7) };
+    for (const level of [1, 2] as const) {
+      for (const r of [0, 0.5, 0.9999]) expect(pickMove(res, createGo(9), level, () => r)).toEqual({ type: 'pass' });
+    }
+  });
+
   it('pickMove 4/5 档按 moveInfos 顺序', () => {
     const res: KataGoResponse = { id: 'x', moveInfos: [{ move: 'C3', order: 1 }, { move: 'E5', order: 0 }] };
     expect(pickMove(res, createGo(9), 5, Math.random)).toEqual({ type: 'play', index: pt(4, 4, 9) });

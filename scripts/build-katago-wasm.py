@@ -119,10 +119,12 @@ def first(paths):
 notices = [
     ('KataGo ' + REVISION, checkout / 'LICENSE'),
     ('nlohmann_json (KataGo cpp/external)', cpp / 'external/nlohmann_json/json.hpp'),
+    ('SHA-2 implementation by Aaron D. Gifford (KataGo cpp/core/sha2.cpp, BSD-3-Clause)', cpp / 'core/sha2.cpp'),
     ('tclap 1.2.5 (KataGo cpp/external)', cpp / 'external/tclap-1.2.5/COPYING'),
     ('filesystem 1.5.8 (KataGo cpp/external)', cpp / 'external/filesystem-1.5.8/LICENSE'),
     ('Eigen 3.4.0 (MPL-2.0)', eigen_src / 'COPYING.MPL2'),
     ('Emscripten 4.0.21 runtime', emroot / 'LICENSE'),
+    ('musl libc (bundled in Emscripten, MIT)', emroot / 'system/lib/libc/musl/COPYRIGHT'),
     ('zlib (Emscripten port)', first([*emroot.glob('cache/ports/zlib/**/LICENSE'), *Path.home().glob('.emscripten_cache/ports/zlib/**/LICENSE')])),
     ('Build scripts adapted from Sir-Teo/web-katrain (MIT)', root / 'scripts/web-katrain-LICENSE'),
 ]
@@ -132,7 +134,7 @@ with open(out / 'NOTICE.txt', 'w') as f:
         if path is None or not Path(path).is_file():
             raise SystemExit('Missing license file for ' + name)
         text = Path(path).read_text()
-        if path.suffix == '.hpp':  # 许可证在头文件开头的注释块里
+        if path.suffix in ('.hpp', '.cpp'):  # 许可证在源文件开头的注释块里
             text = text[:text.index('*/') + 2]
         f.write('=' * 72 + '\n' + name + '\n' + '=' * 72 + '\n' + text + '\n')
 

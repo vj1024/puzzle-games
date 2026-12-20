@@ -150,6 +150,22 @@ describe('AIClient cancelByMessage', () => {
     workers[0].reply({ id: workers[0].lastId(), move: 9 });
     await expect(p2).resolves.toBe(9);
   });
+
+  it('cancelByMessage 时 worker 报错或超时就丢掉 worker，下次重建（引擎可能已崩溃）', async () => {
+    vi.useFakeTimers();
+    const { client, workers, factory } = setup({ cancelByMessage: true, timeoutMs: 1000 });
+    const p1 = client.request('a', 1);
+    workers[0].reply({ id: workers[0].lastId(), error: 'KataGo aborted' });
+    await expect(p1).rejects.toThrow('KataGo aborted');
+    expect(workers[0].terminated).toBe(1);
+    const p2 = client.request('b', 1);
+    expect(factory).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(1000);
+    await expect(p2).rejects.toThrow(AI_TIMEOUT);
+    expect(workers[1].terminated).toBe(1);
+    client.request('c', 1).catch(() => {});
+    expect(factory).toHaveBeenCalledTimes(3);
+  });
 });
 
 describe('serveAI', () => {

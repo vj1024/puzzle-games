@@ -26,7 +26,9 @@
 | nlohmann/json | 随 KataGo `cpp/external` | MIT | https://github.com/nlohmann/json |
 | TCLAP | 1.2.5（随 KataGo） | MIT | https://sourceforge.net/projects/tclap/ |
 | ghc::filesystem | 1.5.8（随 KataGo） | MIT | https://github.com/gulrak/filesystem |
+| SHA-2（Aaron D. Gifford） | 随 KataGo `cpp/core/sha2.cpp` | BSD-3-Clause | https://github.com/lightvector/KataGo |
 | zlib | Emscripten 端口 | zlib | https://zlib.net |
+| musl libc | 随 Emscripten 4.0.21 | MIT | https://musl.libc.org |
 | Emscripten 运行时 | 4.0.21 | MIT / University of Illinois NCSA | https://github.com/emscripten-core/emscripten |
 
 构建脚本 `scripts/build-katago-wasm.py` 与 `scripts/katago-entry.cpp` 改编自 [Sir-Teo/web-katrain](https://github.com/Sir-Teo/web-katrain)（MIT，许可证见 `scripts/web-katrain-LICENSE`）。
