@@ -71,9 +71,6 @@
     "empty": "暂无完成记录",
     "steps": "步"
   },
-  "footer": {
-    "source": "源码"
-  },
   "boardGame": {
     "mode": "模式",
     "pvp": "双人对战",

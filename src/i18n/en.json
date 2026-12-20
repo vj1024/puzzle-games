@@ -71,9 +71,6 @@
     "empty": "No completed records yet",
     "steps": "steps"
   },
-  "footer": {
-    "source": "Source code"
-  },
   "boardGame": {
     "mode": "Mode",
     "pvp": "Two players",

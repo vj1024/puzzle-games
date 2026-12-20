@@ -24,12 +24,6 @@ export function Layout() {
       <main className={styles.content}>
         <Outlet />
       </main>
-      <footer className={styles.footer}>
-        <a href="https://github.com/vj1024/puzzle-games" target="_blank" rel="noopener noreferrer">
-          {t('footer.source')}
-        </a>
-        {' · GPL-3.0'}
-      </footer>
     </>
   );
 }
