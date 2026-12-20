@@ -107,6 +107,12 @@
       "five": "连成五子",
       "forbidden": "黑棋禁手",
       "board-full": "棋盘已满"
+    },
+    "forbiddenHere": "禁手（{{kind}}），不能落子",
+    "kind": {
+      "double-three": "三三",
+      "double-four": "四四",
+      "overline": "长连"
     }
   },
   "go": {

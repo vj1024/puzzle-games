@@ -107,6 +107,12 @@
       "five": "Five in a row",
       "forbidden": "Black forbidden move",
       "board-full": "Board full"
+    },
+    "forbiddenHere": "Forbidden move ({{kind}}), not allowed",
+    "kind": {
+      "double-three": "double three",
+      "double-four": "double four",
+      "overline": "overline"
     }
   },
   "go": {

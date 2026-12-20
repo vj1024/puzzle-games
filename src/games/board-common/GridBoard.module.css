@@ -122,3 +122,10 @@
     animation-delay: 0s !important;
   }
 }
+
+.forbidden {
+  stroke: var(--color-error);
+  stroke-width: 0.08;
+  stroke-linecap: round;
+  pointer-events: none;
+}

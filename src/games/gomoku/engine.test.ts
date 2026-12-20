@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GOMOKU_SIZE, createGomoku, gomokuRules, winningLine, type GomokuPosition, type Stone } from './engine';
+import { GOMOKU_SIZE, createGomoku, forbiddenPoints, gomokuRules, winningLine, type GomokuPosition, type Stone } from './engine';
 import { at, playAll } from './testUtils';
 
 const { play, outcome, toMove } = gomokuRules;
@@ -11,6 +11,20 @@ function blackLine(rule: 'freestyle' | 'renju', blacks: number[]) {
   blacks.forEach((b, i) => { seq.push(b); if (i < blacks.length - 1) seq.push(whites[i]); });
   return playAll(rule, seq);
 }
+
+describe('forbiddenPoints', () => {
+  // 黑 (7,6)(7,8)(6,7)(8,7)：(7,7) 是三三
+  const moves = [at(7, 6), at(0, 0), at(7, 8), at(0, 2), at(6, 7), at(0, 4), at(8, 7), at(0, 6)];
+
+  it('连珠规则轮到黑棋时列出禁手点及种类', () => {
+    expect(forbiddenPoints(playAll('renju', moves))).toEqual(new Map([[at(7, 7), 'double-three']]));
+  });
+
+  it('无禁手规则或轮到白棋时为空', () => {
+    expect(forbiddenPoints(playAll('freestyle', moves)).size).toBe(0);
+    expect(forbiddenPoints(playAll('renju', [...moves, at(14, 14)])).size).toBe(0);
+  });
+});
 
 describe('winningLine', () => {
   it('返回最后一手所在的五连（含长连）', () => {

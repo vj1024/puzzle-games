@@ -77,6 +77,22 @@ describe('五子棋页面', () => {
     expect(document.querySelectorAll('[data-testid="history-row"]').length).toBe(1);
   });
 
+  it('连珠：标出禁手点，点了不落子并提示', () => {
+    renderGomoku();
+    fireEvent.click(screen.getByRole('button', { name: '双人对战' }));
+    fireEvent.click(screen.getByRole('button', { name: '连珠禁手' }));
+    fireEvent.click(screen.getByRole('button', { name: '开始对局' }));
+    for (const [r, c] of [[7, 6], [0, 0], [7, 8], [0, 2], [6, 7], [0, 4], [8, 7], [0, 6]]) clickPoint(r, c);
+    expect(document.querySelectorAll('[data-mark="forbidden"]')).toHaveLength(1);
+    clickPoint(7, 7);
+    expect(stones(1)).toBe(4);
+    expect(screen.getByText('禁手（三三），不能落子')).toBeTruthy();
+    expect(screen.queryByText('黑棋禁手')).toBeNull();
+    clickPoint(10, 10);
+    expect(stones(1)).toBe(5);
+    expect(screen.queryByText('禁手（三三），不能落子')).toBeNull();
+  });
+
   it('悔棋', () => {
     startPvp();
     clickPoint(7, 7);

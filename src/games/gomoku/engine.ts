@@ -1,5 +1,5 @@
 import type { GameOutcome, Rules } from '../board-common/types';
-import { forbiddenKind } from './renju';
+import { forbiddenKind, type ForbiddenKind } from './renju';
 
 export const GOMOKU_SIZE = 15;
 const CELLS = GOMOKU_SIZE * GOMOKU_SIZE;
@@ -54,6 +54,17 @@ export function winningLine(p: GomokuPosition): number[] {
     if (wins(line.length)) return line.sort((a, b) => a - b);
   }
   return [];
+}
+
+/** 连珠规则下轮到黑棋时，所有禁手点及其种类；其余情况为空 */
+export function forbiddenPoints(p: GomokuPosition): Map<number, ForbiddenKind> {
+  const out = new Map<number, ForbiddenKind>();
+  if (p.rule !== 'renju' || p.moves.length % 2 !== 0 || outcome(p)) return out;
+  p.cells.forEach((s, i) => {
+    const kind = s === 0 ? forbiddenKind(p.cells, i) : null;
+    if (kind) out.set(i, kind);
+  });
+  return out;
 }
 
 export function createGomoku(rule: GomokuRule): GomokuPosition {

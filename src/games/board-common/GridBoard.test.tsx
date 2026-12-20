@@ -67,6 +67,14 @@ describe('GridBoard 落子预览', () => {
   });
 });
 
+describe('GridBoard 标记', () => {
+  it('forbidden 画成叉', () => {
+    setup({ marks: new Map([[5, 'forbidden']]) });
+    expect(document.querySelectorAll('[data-mark="forbidden"]')).toHaveLength(1);
+    expect(document.querySelector('[data-mark="forbidden"]')!.tagName).toBe('path');
+  });
+});
+
 describe('GridBoard 提示动画', () => {
   it('按步骤画光晕，后一步延迟开始', () => {
     setup({ flash: { key: 1, steps: [{ points: [0, 1] }, { points: [2], vanish: 1 }] } });

@@ -3,7 +3,7 @@ import { pointToIndex, starPoints } from './gridCoords';
 import styles from './GridBoard.module.css';
 
 /** 点目标记：小方块表示归属，dead 的棋子半透明 */
-export type PointMark = 'black-area' | 'white-area' | 'dead';
+export type PointMark = 'black-area' | 'white-area' | 'dead' | 'forbidden';
 
 const GRADIENT = ['', 'url(#grid-board-black)', 'url(#grid-board-white)'];
 /** 提示动画每一步的时长（秒），与 CSS 里的动画时长一致 */
@@ -49,7 +49,7 @@ export function GridBoard({ size, cells, lastMove, marks, disabled, label, annou
   const handleMove = (e: PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === 'mouse') setHover(indexAt(e));
   };
-  const ghost = !disabled && hoverColor && hover !== null && cells[hover] === 0 ? hover : null;
+  const ghost = !disabled && hoverColor && hover !== null && cells[hover] === 0 && marks?.get(hover) !== 'forbidden' ? hover : null;
   const x = (i: number) => (i % size) + 0.5;
   const y = (i: number) => Math.floor(i / size) + 0.5;
 
@@ -110,7 +110,15 @@ export function GridBoard({ size, cells, lastMove, marks, disabled, label, annou
             className={`${s === 2 ? styles.white : ''} ${marks?.get(i) === 'dead' ? styles.dead : ''}`}
           />
         ))}
-        {marks && [...marks].map(([i, m]) => m !== 'dead' && (
+        {marks && [...marks].map(([i, m]) => m === 'forbidden' && (
+          <path
+            key={`m${i}`}
+            data-mark={m}
+            d={`M${x(i) - 0.2} ${y(i) - 0.2}L${x(i) + 0.2} ${y(i) + 0.2}M${x(i) + 0.2} ${y(i) - 0.2}L${x(i) - 0.2} ${y(i) + 0.2}`}
+            className={styles.forbidden}
+          />
+        ))}
+        {marks && [...marks].map(([i, m]) => (m === 'black-area' || m === 'white-area') && (
           <rect
             key={`m${i}`}
             data-mark={m}
