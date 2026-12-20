@@ -25,6 +25,23 @@ const DEFAULT_CONFIG: Saved = { mode: 'pve', humanPlayer: 0, level: 2, size: 9 }
 /** 战绩按棋盘大小分开统计 */
 const goVariant = (p: GoPosition) => String(p.size);
 
+/**
+ * 吃子提示：先闪围住对方的子，再闪被提的子后消失。
+ * 看最后两手：人机模式下人吃子后 AI 会立即应一手，key 不变才能让提示播完而不被撤掉或重播。
+ */
+function captureFlash(positions: GoPosition[]): BoardFlash | undefined {
+  const now = positions[positions.length - 1]?.cells;
+  for (let k = positions.length - 1; k >= Math.max(1, positions.length - 2); k--) {
+    const prev = positions[k - 1], next = positions[k];
+    const info = captureInfo(prev, next);
+    if (!info) continue;
+    const vanish = prev.cells[info.captured[0]] as 1 | 2;
+    const captured = info.captured.filter(i => now[i] === 0); // 被提的点已再次落子就不画临时棋子
+    return { key: next.moves.length, steps: [{ points: info.attackers }, { points: captured, vanish }] };
+  }
+  return undefined;
+}
+
 /** KataGo WASM 用了多线程，需要 SharedArrayBuffer */
 const isolated = () => window.crossOriginIsolated === true;
 
@@ -90,16 +107,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
     return m;
   }, [position, area]);
 
-  // 吃子提示：先闪围住对方的子，再闪被提的子后消失
-  const flash = useMemo((): BoardFlash | undefined => {
-    const prev = positions[positions.length - 2];
-    const info = prev && position ? captureInfo(prev, position) : null;
-    if (!info || !position || !prev) return undefined;
-    return {
-      key: position.moves.length,
-      steps: [{ points: info.attackers }, { points: info.captured, vanish: prev.cells[info.captured[0]] as 1 | 2 }],
-    };
-  }, [positions, position]);
+  const flash = useMemo(() => captureFlash(positions), [positions]);
 
   const resultTitle = (o: GameOutcome) => {
     if (config?.mode === 'pve') return t(o.winner === config.humanPlayer ? 'boardGame.youWin' : 'boardGame.youLose');
