@@ -1,0 +1,26 @@
+.controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.status {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--text-caption);
+  color: var(--color-muted);
+}
+
+.error {
+  color: var(--color-error);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  justify-content: center;
+}

@@ -57,5 +57,32 @@
   },
   "footer": {
     "source": "Source code"
+  },
+  "boardGame": {
+    "mode": "Mode",
+    "pvp": "Two players",
+    "pve": "vs AI",
+    "yourSide": "You play",
+    "level": "Level",
+    "level1": "Beginner",
+    "level2": "Novice",
+    "level3": "Intermediate",
+    "level4": "Advanced",
+    "level5": "Master",
+    "start": "Start",
+    "undo": "Undo",
+    "resign": "Resign",
+    "newGame": "New game",
+    "thinking": "AI is thinking…",
+    "aiError": "AI error",
+    "retry": "Retry",
+    "draw": "Draw",
+    "youWin": "You win",
+    "youLose": "You lose",
+    "wins": "{{name}} wins",
+    "stats": "Record: {{win}}W {{loss}}L {{draw}}D",
+    "reason": {
+      "resign": "by resignation"
+    }
   }
 }

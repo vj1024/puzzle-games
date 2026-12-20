@@ -57,5 +57,32 @@
   },
   "footer": {
     "source": "源码"
+  },
+  "boardGame": {
+    "mode": "模式",
+    "pvp": "双人对战",
+    "pve": "人机对战",
+    "yourSide": "执子",
+    "level": "难度",
+    "level1": "入门",
+    "level2": "初级",
+    "level3": "中级",
+    "level4": "高级",
+    "level5": "大师",
+    "start": "开始对局",
+    "undo": "悔棋",
+    "resign": "认输",
+    "newGame": "新对局",
+    "thinking": "AI 思考中…",
+    "aiError": "AI 出错",
+    "retry": "重试",
+    "draw": "和棋",
+    "youWin": "你赢了",
+    "youLose": "你输了",
+    "wins": "{{name}}胜",
+    "stats": "战绩：胜 {{win}} 负 {{loss}} 和 {{draw}}",
+    "reason": {
+      "resign": "认输"
+    }
   }
 }

@@ -1,0 +1,35 @@
+import { useTranslation } from 'react-i18next';
+import { Button } from '../../components/Button/Button';
+import styles from './GameControls.module.css';
+
+/** 对局操作栏：悔棋、认输、新对局，以及 AI 状态 */
+export function GameControls({ canUndo, onUndo, onResign, resignDisabled, onRestart, aiThinking, aiError, onRetry }: {
+  canUndo: boolean;
+  onUndo(): void;
+  onResign(): void;
+  resignDisabled: boolean;
+  onRestart(): void;
+  aiThinking: boolean;
+  aiError: string | null;
+  onRetry(): void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.controls}>
+      <div className={styles.status} aria-live="polite">
+        {aiThinking && t('boardGame.thinking')}
+        {aiError && (
+          <>
+            <span className={styles.error}>{t('boardGame.aiError')}</span>
+            <Button size="small" variant="secondary" onClick={onRetry}>{t('boardGame.retry')}</Button>
+          </>
+        )}
+      </div>
+      <div className={styles.actions}>
+        <Button size="small" variant="secondary" disabled={!canUndo} onClick={onUndo}>{t('boardGame.undo')}</Button>
+        <Button size="small" variant="secondary" disabled={resignDisabled} onClick={onResign}>{t('boardGame.resign')}</Button>
+        <Button size="small" variant="secondary" onClick={onRestart}>{t('boardGame.newGame')}</Button>
+      </div>
+    </div>
+  );
+}
