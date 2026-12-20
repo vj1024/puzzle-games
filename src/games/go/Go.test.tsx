@@ -140,6 +140,22 @@ describe('围棋页面', () => {
     expect(stones()).toBe(1);
   });
 
+  it('悔棋回到刚进入点目的局面不会再自动判一次死子', async () => {
+    const { engine, resolveDead } = fakeEngine();
+    setIsolated(true);
+    renderGo(() => engine);
+    fireEvent.click(screen.getByRole('button', { name: '人机对战' }));
+    fireEvent.click(screen.getByRole('button', { name: '开始对局' }));
+    pass();
+    await act(async () => {}); // AI 停一手 → 点目，此时轮到人（黑）
+    await resolveDead([]);
+    fireEvent.click(screen.getByRole('button', { name: '悔棋' }));
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: '确认结果' })).toBeTruthy();
+    expect(engine.deadStones).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('AI 思考中…')).toBeNull();
+  });
+
   it('点目自动判断的迟到结果被丢弃：已手动标记', async () => {
     const { engine, resolveDead } = fakeEngine();
     await startPveToScoring(engine);

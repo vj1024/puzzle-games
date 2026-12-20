@@ -91,6 +91,14 @@ describe('围棋规则', () => {
     expect(play(p, 4, 4)).not.toBeNull();
   });
 
+  it('moveCount 只计落子和停一手，不计点目操作', () => {
+    let p = play(createGo(S), 4, 4)!;
+    p = goRules.play(goRules.play(p, pass)!, pass)!;
+    p = goRules.play(p, { type: 'toggleDead', index: pt(4, 4, S) })!;
+    p = goRules.play(p, { type: 'score' })!;
+    expect(goRules.moveCount!(p)).toBe(3);
+  });
+
   it('点目阶段 awaitingHumans 为 true', () => {
     const p = createGo(S);
     expect(goRules.awaitingHumans!(p)).toBe(false);

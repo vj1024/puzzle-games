@@ -31,10 +31,10 @@ class FakeAi implements MoveSource<P, number> {
 const PVP: GameConfig = { mode: 'pvp', humanPlayer: 0, level: 1 };
 const PVE: GameConfig = { mode: 'pve', humanPlayer: 0, level: 3 };
 
-function setup() {
+function setup(rules: Rules<P, number> = fakeRules) {
   const ai = new FakeAi();
   const hook = renderHook(
-    () => ({ game: useBoardGame<P, number>({ game: 'gomoku', rules: fakeRules, createAi: () => ai }), records: useRecords() }),
+    () => ({ game: useBoardGame<P, number>({ game: 'gomoku', rules, createAi: () => ai }), records: useRecords() }),
     { wrapper: RecordsProvider },
   );
   const g = () => hook.result.current.game;
@@ -122,6 +122,13 @@ describe('useBoardGame', () => {
     expect(g().canUndo).toBe(false);
     act(() => g().undo());
     expect(g().position).toEqual([7]);
+  });
+
+  it('规则提供 moveCount 时战绩步数用它（如围棋不计点目操作）', () => {
+    const { play, start, history } = setup({ ...fakeRules, moveCount: p => p.length - 2 });
+    start(PVP);
+    [1, 2, 3, 4, 5].forEach(play);
+    expect(history().filter(h => h.game === 'gomoku')[0]).toMatchObject({ moves: 3 });
   });
 
   it('终局只记一次战绩（同屏）', () => {

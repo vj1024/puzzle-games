@@ -98,10 +98,10 @@ export function useBoardGame<P, M>(options: {
       ...(config.mode === 'pve' ? { level: config.level, humanPlayer: config.humanPlayer } : {}),
       winner: outcome.winner,
       reason: outcome.reason,
-      moves: positions.length - 1,
+      moves: position !== null && rules.moveCount ? rules.moveCount(position) : positions.length - 1,
       time: Date.now() - startedAtRef.current,
     });
-  }, [outcome, config, game, positions.length, saveBoardGameResult]);
+  }, [outcome, config, game, positions.length, position, rules, saveBoardGameResult]);
 
   const start = useCallback((next: GameConfig, initial: P) => {
     setConfig(next);

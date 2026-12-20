@@ -38,6 +38,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
   // 判死子：双人模式手动请求的局面、失败的局面（人机模式的请求由 enteredScoring 推导）
   const [requested, setRequested] = useState<GoPosition | null>(null);
   const [failedFor, setFailedFor] = useState<GoPosition | null>(null);
+  const [settled, setSettled] = useState(() => new Set<GoPosition>()); // 已拿到结果的局面
   const names: [string, string] = [t('go.black'), t('go.white')];
   const { config, position, positions, outcome } = game;
 
@@ -49,6 +50,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
   const requestDead = useCallback((p: GoPosition) => {
     getAi().deadStones(p).then(
       dead => {
+        setSettled(s => new Set(s).add(p));
         if (latest.current.position !== p) return; // 局面已变（手动标记、继续对局、悔棋）：丢弃
         latest.current.move({ type: 'setDead', dead });
       },
@@ -56,10 +58,13 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
     );
   }, [getAi]);
 
-  // 人机模式：双方停一手刚进入点目时自动判断
+  // 人机模式：双方停一手刚进入点目时自动判断；每个局面只判一次（悔棋退回来不再判）
   const enteredScoring = position?.phase === 'scoring' && positions[positions.length - 2]?.phase === 'play' ? position : null;
+  const judged = useRef(new WeakSet<GoPosition>());
   useEffect(() => {
-    if (enteredScoring && config?.mode === 'pve') requestDead(enteredScoring);
+    if (!enteredScoring || config?.mode !== 'pve' || judged.current.has(enteredScoring)) return;
+    judged.current.add(enteredScoring);
+    requestDead(enteredScoring);
   }, [enteredScoring, config, requestDead]);
 
   const start = () => {
@@ -90,7 +95,8 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
   const lastMove = position?.moves[position.moves.length - 1];
   const pveBlocked = saved.mode === 'pve' && !isolated();
   const failed = position !== null && failedFor === position;
-  const pending = position !== null && !failed && (requested === position || (config?.mode === 'pve' && enteredScoring === position));
+  const pending = position !== null && !failed && !settled.has(position)
+    && (requested === position || (config?.mode === 'pve' && enteredScoring === position));
 
   const onPoint = (i: number) => {
     if (!position) return;

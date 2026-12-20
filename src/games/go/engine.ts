@@ -130,4 +130,5 @@ export const goRules: Rules<GoPosition, GoMove> = {
   play,
   outcome,
   awaitingHumans: p => p.phase === 'scoring',
+  moveCount: p => p.moves.length,
 };

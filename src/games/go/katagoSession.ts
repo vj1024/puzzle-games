@@ -47,7 +47,7 @@ export async function startSession(factory: EmscriptenFactory, model: Uint8Array
     print: line => {
       if (!line.startsWith('{')) return;
       const res = JSON.parse(line) as KataGoResponse;
-      if (res.isDuringSearch) return;
+      if (res.isDuringSearch || 'warning' in res) return; // warning 行之后还会有正式结果
       const w = waiters.get(res.id);
       if (!w) return; // 例如 terminate 动作本身的回执
       waiters.delete(res.id);
