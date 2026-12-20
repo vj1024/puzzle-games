@@ -4,6 +4,7 @@ import { HomePage } from './pages/HomePage';
 import { HistoryPage } from './pages/HistoryPage';
 import { SlidingPuzzle } from './games/sliding-puzzle/SlidingPuzzle';
 import { Sudoku } from './games/sudoku/Sudoku';
+import { Gomoku } from './games/gomoku/Gomoku';
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/sliding-puzzle" element={<SlidingPuzzle />} />
         <Route path="/sudoku" element={<Sudoku />} />
+        <Route path="/gomoku" element={<Gomoku />} />
       </Route>
     </Routes>
   );

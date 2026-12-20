@@ -13,6 +13,10 @@
     "sudoku": {
       "name": "数独",
       "desc": "经典 9×9 数字逻辑谜题"
+    },
+    "gomoku": {
+      "name": "五子棋",
+      "desc": "横竖斜连成五子获胜"
     }
   },
   "common": {
@@ -83,6 +87,22 @@
     "stats": "战绩：胜 {{win}} 负 {{loss}} 和 {{draw}}",
     "reason": {
       "resign": "认输"
+    },
+    "turn": "轮到{{name}}",
+    "playAgain": "再来一局"
+  },
+  "gomoku": {
+    "title": "五子棋",
+    "rule": "规则",
+    "freestyle": "无禁手",
+    "renju": "连珠禁手",
+    "black": "黑棋",
+    "white": "白棋",
+    "boardLabel": "五子棋棋盘，已下 {{moves}} 手，轮到{{name}}",
+    "reason": {
+      "five": "连成五子",
+      "forbidden": "黑棋禁手",
+      "board-full": "棋盘已满"
     }
   }
 }

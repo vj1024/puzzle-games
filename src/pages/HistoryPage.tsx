@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { useRecords, type HistoryEntry } from '../store/RecordsContext';
+import { useRecords, type BoardGameHistoryEntry, type HistoryEntry } from '../store/RecordsContext';
 import { Button } from '../components/Button/Button';
 import styles from './HistoryPage.module.css';
 
@@ -20,30 +20,51 @@ function formatDate(ts: number, lang: string): string {
   });
 }
 
+const TABS = [
+  { game: 'sliding-puzzle', titleKey: 'slidingPuzzle.title' },
+  { game: 'sudoku', titleKey: 'sudoku.title' },
+  { game: 'gomoku', titleKey: 'gomoku.title' },
+] as const;
+type Tab = typeof TABS[number]['game'];
+
 export function HistoryPage() {
   const { t, i18n } = useTranslation();
   const { history } = useRecords();
-  const [tab, setTab] = useState<'sliding-puzzle' | 'sudoku'>('sliding-puzzle');
+  const [tab, setTab] = useState<Tab>('sliding-puzzle');
 
-  const filtered = history.filter((e): e is HistoryEntry & { game: typeof tab } => e.game === tab);
+  const filtered = history.filter((e): e is HistoryEntry & { game: Tab } => e.game === tab);
+
+  /** 棋类：模式（人机带难度）· 结果 */
+  const boardLabel = (e: BoardGameHistoryEntry) => {
+    const names = [t(`${e.game}.black`), t(`${e.game}.white`)];
+    const result = e.winner === null
+      ? t('boardGame.draw')
+      : e.mode === 'pve'
+        ? t(e.winner === e.humanPlayer ? 'boardGame.youWin' : 'boardGame.youLose')
+        : t('boardGame.wins', { name: names[e.winner] });
+    const mode = e.mode === 'pve' ? `${t('boardGame.pve')} · ${t(`boardGame.level${e.level}`)}` : t('boardGame.pvp');
+    return `${mode} · ${result}`;
+  };
+
+  const label = (e: HistoryEntry) =>
+    e.game === 'sliding-puzzle' ? `${e.size}×${e.size}`
+      : e.game === 'sudoku' ? t(`sudoku.${e.difficulty}`)
+        : boardLabel(e);
 
   return (
     <div className={styles.page}>
       <h1 className={styles.title}>{t('history.title')}</h1>
 
       <div className={styles.tabs}>
-        <button
-          className={`${styles.tab} ${tab === 'sliding-puzzle' ? styles.tabActive : ''}`}
-          onClick={() => setTab('sliding-puzzle')}
-        >
-          {t('slidingPuzzle.title')}
-        </button>
-        <button
-          className={`${styles.tab} ${tab === 'sudoku' ? styles.tabActive : ''}`}
-          onClick={() => setTab('sudoku')}
-        >
-          {t('sudoku.title')}
-        </button>
+        {TABS.map(({ game, titleKey }) => (
+          <button
+            key={game}
+            className={`${styles.tab} ${tab === game ? styles.tabActive : ''}`}
+            onClick={() => setTab(game)}
+          >
+            {t(titleKey)}
+          </button>
+        ))}
       </div>
 
       {filtered.length === 0 ? (
@@ -51,14 +72,10 @@ export function HistoryPage() {
       ) : (
         <div className={styles.list}>
           {filtered.map((entry, i) => (
-            <div key={entry.completedAt + '-' + i} className={styles.row}>
+            <div key={entry.completedAt + '-' + i} className={styles.row} data-testid="history-row">
               <span className={styles.rowIndex}>{i + 1}</span>
               <div className={styles.rowInfo}>
-                <span className={styles.rowLabel}>
-                  {entry.game === 'sliding-puzzle'
-                    ? `${entry.size}×${entry.size}`
-                    : t(`sudoku.${entry.difficulty}`)}
-                </span>
+                <span className={styles.rowLabel}>{label(entry)}</span>
                 <span className={styles.rowDate}>
                   {formatDate(entry.completedAt, i18n.language)}
                 </span>
@@ -66,6 +83,9 @@ export function HistoryPage() {
               <span className={styles.rowTime}>{formatDuration(entry.time)}</span>
               {entry.game === 'sliding-puzzle' && (
                 <span className={styles.rowSteps}>{entry.steps} {t('history.steps')}</span>
+              )}
+              {'moves' in entry && (
+                <span className={styles.rowSteps}>{entry.moves} {t('history.steps')}</span>
               )}
             </div>
           ))}

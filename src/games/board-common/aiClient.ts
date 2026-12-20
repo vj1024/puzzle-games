@@ -1,10 +1,13 @@
 import type { Level, MoveSource } from './types';
 
+// 方法签名的参数是双变的，这样真实的 Worker（handler 参数是 MessageEvent）也能赋给 WorkerLike
+type Handler<E> = { bivarianceHack(event: E): void }['bivarianceHack'];
+
 /** Worker 的最小接口，便于测试时替换 */
 export interface WorkerLike {
   postMessage(message: unknown): void;
-  onmessage: ((event: { data: unknown }) => void) | null;
-  onerror: ((event: unknown) => void) | null;
+  onmessage: Handler<{ data: unknown }> | null;
+  onerror: Handler<unknown> | null;
   terminate(): void;
 }
 

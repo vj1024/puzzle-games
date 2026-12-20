@@ -6,20 +6,29 @@ import styles from './GameSetup.module.css';
 
 interface Option<T> { value: T; label: string }
 
-function Segmented<T>({ options, value, onPick }: { options: Option<T>[]; value: T; onPick(v: T): void }) {
+/** 一行分段选项（带标签），各游戏的附加选项也用它 */
+export function SetupOption<T>({ label, options, value, onPick }: {
+  label: string;
+  options: Option<T>[];
+  value: T;
+  onPick(v: T): void;
+}) {
   return (
-    <div className={styles.segmented}>
+    <div className={styles.row}>
+      <span className={styles.label}>{label}</span>
+      <div className={styles.segmented}>
       {options.map(o => (
-        <button
-          key={o.label}
-          type="button"
-          className={`${styles.option} ${o.value === value ? styles.optionActive : ''}`}
-          aria-pressed={o.value === value}
-          onClick={() => onPick(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
+          <button
+            key={o.label}
+            type="button"
+            className={`${styles.option} ${o.value === value ? styles.optionActive : ''}`}
+            aria-pressed={o.value === value}
+            onClick={() => onPick(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -44,24 +53,21 @@ export function GameSetup({ value, onChange, onStart, playerNames, children }: {
 
   return (
     <div className={styles.panel}>
-      <div className={styles.row}>
-        <span className={styles.label}>{t('boardGame.mode')}</span>
-        <Segmented options={modes} value={value.mode} onPick={mode => onChange({ ...value, mode })} />
-      </div>
+      <SetupOption label={t('boardGame.mode')} options={modes} value={value.mode} onPick={mode => onChange({ ...value, mode })} />
       {value.mode === 'pve' && (
         <>
-          <div className={styles.row}>
-            <span className={styles.label}>{t('boardGame.yourSide')}</span>
-            <Segmented options={sides} value={value.humanPlayer} onPick={humanPlayer => onChange({ ...value, humanPlayer })} />
-          </div>
-          <div className={styles.row}>
-            <span className={styles.label}>{t('boardGame.level')}</span>
-            <Segmented
-              options={LEVELS.map(l => ({ value: l, label: t(`boardGame.level${l}`) }))}
-              value={value.level}
-              onPick={level => onChange({ ...value, level })}
-            />
-          </div>
+          <SetupOption
+            label={t('boardGame.yourSide')}
+            options={sides}
+            value={value.humanPlayer}
+            onPick={humanPlayer => onChange({ ...value, humanPlayer })}
+          />
+          <SetupOption
+            label={t('boardGame.level')}
+            options={LEVELS.map(l => ({ value: l, label: t(`boardGame.level${l}`) }))}
+            value={value.level}
+            onPick={level => onChange({ ...value, level })}
+          />
         </>
       )}
       {children}

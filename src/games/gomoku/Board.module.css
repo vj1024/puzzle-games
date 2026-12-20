@@ -1,0 +1,51 @@
+.wrap {
+  width: min(560px, 100vw - 32px);
+}
+
+.board {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  user-select: none;
+}
+
+.active {
+  cursor: pointer;
+}
+
+.wood {
+  fill: var(--color-accent-amber);
+}
+
+.line line {
+  stroke: var(--color-ink);
+  stroke-width: 0.03;
+}
+
+.star {
+  fill: var(--color-ink);
+}
+
+.black {
+  fill: var(--color-ink);
+}
+
+.white {
+  fill: var(--color-canvas);
+  stroke: var(--color-muted);
+  stroke-width: 0.03;
+}
+
+.lastMove {
+  fill: var(--color-error);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

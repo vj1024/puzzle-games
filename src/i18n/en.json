@@ -13,6 +13,10 @@
     "sudoku": {
       "name": "Sudoku",
       "desc": "Classic 9×9 number logic puzzle"
+    },
+    "gomoku": {
+      "name": "Gomoku",
+      "desc": "Get five in a row"
     }
   },
   "common": {
@@ -83,6 +87,22 @@
     "stats": "Record: {{win}}W {{loss}}L {{draw}}D",
     "reason": {
       "resign": "by resignation"
+    },
+    "turn": "{{name}} to move",
+    "playAgain": "Play again"
+  },
+  "gomoku": {
+    "title": "Gomoku",
+    "rule": "Rule",
+    "freestyle": "Freestyle",
+    "renju": "Renju",
+    "black": "Black",
+    "white": "White",
+    "boardLabel": "Gomoku board, {{moves}} moves played, {{name}} to move",
+    "reason": {
+      "five": "Five in a row",
+      "forbidden": "Black forbidden move",
+      "board-full": "Board full"
     }
   }
 }
