@@ -60,9 +60,18 @@
 - 最后一手标红点；屏幕阅读器会播报最后一手坐标（列 A–O，行 1–15）
 - 已知限制：棋盘暂不支持键盘落子
 
+### 4. 围棋（Go）
+
+- 9 / 13 / 19 路，黑先；提子、禁止自杀、禁止全局同形（超级劫）
+- 中国规则数子：活子 + 只被一方围住的空点，白贴 7.5 目；双方连续停一手进入点目
+- 点目：点击棋块切换死活，实时显示双方得分，确认后结束；可"继续对局"回到对局。人机模式进入点目时由 KataGo 自动标出死子，双人模式可手动点"自动判断死子"
+- 人机 AI 为 [KataGo](https://github.com/lightvector/KataGo)（编译成 WebAssembly 在浏览器里运行，网络 g170-b6c96）：入门 ~ 中级只用策略网络（入门、初级加随机），高级 50 次搜索（≤ 2 秒），大师 300 次搜索（≤ 5 秒）
+- **人机对战需要跨源隔离**（COOP/COEP 响应头）和安全上下文（HTTPS 或 localhost），否则只能双人对战；首次人机对局要下载约 5.6 MB 引擎和网络
+- 鼠标悬停时显示半透明的落子预览（五子棋同样有）
+
 ### 后续棋类
 
-围棋、国际象棋、中国象棋将依次加入，设计见 `docs/superpowers/specs/2026-12-20-board-games-design.md`。
+国际象棋、中国象棋将依次加入，设计见 `docs/superpowers/specs/2026-12-20-board-games-design.md`。
 
 ## 技术架构
 
@@ -84,7 +93,12 @@
 ```
 puzzle-games/
 ├── public/
-│   └── favicon.svg
+│   ├── favicon.svg
+│   └── katago/               # KataGo WASM 引擎、网络、许可证（npm run build:katago 生成，已提交）
+├── scripts/
+│   ├── build-katago-wasm.py  # 从 KataGo 源码编译 WASM（改编自 web-katrain）
+│   ├── katago-entry.cpp
+│   └── katago-smoke.mjs      # 引擎冒烟测试（npm run smoke:katago）
 ├── src/
 │   ├── main.tsx              # 入口（BrowserRouter basename=/games）
 │   ├── App.tsx               # 根组件（路由、布局）
@@ -119,15 +133,27 @@ puzzle-games/
 │   │   │   ├── useBoardGame.ts         # 对局流程：同屏/人机、悔棋、认输、AI 调度、战绩
 │   │   │   ├── aiClient.ts             # Web Worker 封装：取消、超时、丢弃过期结果
 │   │   │   ├── GameSetup.tsx           # 开局设置面板
-│   │   │   └── GameControls.tsx        # 对局操作栏
-│   │   └── gomoku/
-│   │       ├── Gomoku.tsx              # 页面
-│   │       ├── Board.tsx               # SVG 棋盘
-│   │       ├── coords.ts               # 点击坐标换算、坐标记法
-│   │       ├── engine.ts               # 落子、胜负判断
-│   │       ├── renju.ts                # 连珠禁手判断
-│   │       ├── ai.ts                   # AI（纯函数）
-│   │       └── ai.worker.ts            # AI worker 入口
+│   │   │   ├── GameControls.tsx        # 对局操作栏
+│   │   │   ├── GridBoard.tsx           # 通用 N 路 SVG 棋盘（落子预览、点目标记）
+│   │   │   └── gridCoords.ts           # 点击坐标换算、星位
+│   │   ├── gomoku/
+│   │   │   ├── Gomoku.tsx              # 页面
+│   │   │   ├── Board.tsx               # 把五子棋局面转成 GridBoard
+│   │   │   ├── coords.ts               # 坐标记法
+│   │   │   ├── engine.ts               # 落子、胜负判断
+│   │   │   ├── renju.ts                # 连珠禁手判断
+│   │   │   ├── ai.ts                   # AI（纯函数）
+│   │   │   └── ai.worker.ts            # AI worker 入口
+│   │   └── go/
+│   │       ├── Go.tsx                  # 页面（对局、点目）
+│   │       ├── ScorePanel.tsx          # 点目面板
+│   │       ├── engine.ts               # 提子、劫、停一手、点目阶段
+│   │       ├── zobrist.ts              # 全局局面哈希（超级劫）
+│   │       ├── scoring.ts              # 中国规则数子
+│   │       ├── katagoQuery.ts          # KataGo 查询、按难度选着、死子判断
+│   │       ├── katagoSession.ts        # KataGo WASM 收发封装
+│   │       ├── katago.worker.ts        # KataGo worker 入口
+│   │       └── goAI.ts                 # 主线程侧的引擎接口
 │   ├── hooks/                # 通用 hooks
 │   │   ├── useTimer.ts       # 计时 hook
 │   │   └── useLocalStorage.ts # localStorage 封装
@@ -157,6 +183,7 @@ puzzle-games/
 | `/sliding-puzzle` | 数字华容道 | 游戏页面              |
 | `/sudoku`         | 数独    | 游戏页面              |
 | `/gomoku`         | 五子棋   | 游戏页面（开局设置 → 对局）    |
+| `/go`             | 围棋    | 游戏页面（开局设置 → 对局 → 点目） |
 | `/history`        | 历史记录  | 所有已完成对局          |
 
 ### 设计规范
@@ -208,7 +235,7 @@ interface StorageSchema {
   history: Array<   // 已完成对局，最新在前，最多 1000 条
     | { game: 'sliding-puzzle'; size: number; time: number; steps: number; completedAt: number }
     | { game: 'sudoku'; difficulty: string; time: number; completedAt: number }
-    | { game: 'gomoku'; mode: 'pvp' | 'pve'; level?: 1|2|3|4|5; humanPlayer?: 0|1;
+    | { game: 'gomoku' | 'go'; mode: 'pvp' | 'pve'; level?: 1|2|3|4|5; humanPlayer?: 0|1;
         winner: 0 | 1 | null; reason: string; moves: number; time: number; completedAt: number }
   >;
   settings: {
@@ -217,6 +244,7 @@ interface StorageSchema {
   };
   slidingPuzzleSize: string; // 华容道上次选择的尺寸
   'boardGameConfig:gomoku': { mode; humanPlayer; level; rule: 'freestyle' | 'renju' }; // 五子棋上次的开局设置
+  'boardGameConfig:go': { mode; humanPlayer; level; size: 9 | 13 | 19 };            // 围棋上次的开局设置
 }
 ```
 
@@ -250,7 +278,7 @@ interface StorageSchema {
 ### 棋类游戏
 
 - [x] M1：GPL-3.0 许可证、棋类公共层、五子棋（无禁手 / 连珠，5 档自研 AI）
-- [ ] M2：围棋（9/13/19 路，中国规则数子，AI 基于 KataGo）
+- [x] M2：围棋（9/13/19 路，中国规则数子，AI 基于 KataGo）
 - [ ] M3：国际象棋（chess.js 规则，Fairy-Stockfish AI）
 - [ ] M4：中国象棋（自研规则，Fairy-Stockfish AI）
 
@@ -265,8 +293,22 @@ npm install
 npm run dev     # 开发服务器
 npm run build   # 生产构建
 npm run lint    # 代码检查
-npx vitest      # 运行测试
+npx vitest      # 运行测试（含真实 KataGo 引擎的自对弈测试，约 50 秒）
 ```
+
+### 重新编译 KataGo 引擎
+
+`public/katago/` 已提交，平时不用编译。需要重新编译时（约 1 GB 工具链，首次 15 分钟左右）：
+
+```bash
+git clone https://github.com/emscripten-core/emsdk.git .external/emsdk
+.external/emsdk/emsdk install 4.0.21 && .external/emsdk/emsdk activate 4.0.21
+# Eigen 3.4.0 源码解压到 .external/eigen-3.4.0（脚本会自动拉取固定版本的 KataGo 源码）
+npm run build:katago   # 产物写入 public/katago/，含 SHA256SUMS 与 NOTICE.txt
+npm run smoke:katago   # 冒烟测试
+```
+
+同一工具链两次构建的产物逐字节一致，可对照 `public/katago/SHA256SUMS` 复核。
 
 ### 部署
 
@@ -277,5 +319,10 @@ location = /games { return 301 /games/; }
 location /games/ {
     root /var/www;                         # 文件位于 /var/www/games/
     try_files $uri $uri/ /games/index.html;
+    # 围棋 AI（多线程 WASM）需要跨源隔离
+    add_header Cross-Origin-Opener-Policy same-origin always;
+    add_header Cross-Origin-Embedder-Policy require-corp always;
 }
 ```
+
+`npm run dev` / `npm run preview` 已自动带上这两个响应头。
