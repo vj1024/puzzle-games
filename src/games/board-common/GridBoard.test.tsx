@@ -1,0 +1,68 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, fireEvent } from '@testing-library/react';
+import { GridBoard } from './GridBoard';
+
+const SIZE = 9;
+const PX = 180;
+const CELL = PX / SIZE;
+
+function setup(props: Partial<Parameters<typeof GridBoard>[0]> = {}) {
+  const cells: (0 | 1 | 2)[] = Array(SIZE * SIZE).fill(0);
+  cells[0] = 1;
+  const onPoint = vi.fn();
+  render(<GridBoard size={SIZE} cells={cells} disabled={false} label="棋盘" announce="" onPoint={onPoint} hoverColor={2} {...props} />);
+  const svg = document.querySelector('svg[role="img"]')!;
+  const move = (r: number, c: number, pointerType = 'mouse') =>
+    fireEvent.pointerMove(svg, { clientX: (c + 0.5) * CELL, clientY: (r + 0.5) * CELL, pointerType });
+  return { svg, move, onPoint };
+}
+const ghosts = () => document.querySelectorAll('[data-ghost]');
+
+describe('GridBoard 落子预览', () => {
+  beforeEach(() => {
+    vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      { left: 0, top: 0, width: PX, height: PX, right: PX, bottom: PX, x: 0, y: 0, toJSON: () => ({}) } as DOMRect,
+    );
+  });
+
+  it('鼠标悬停空点显示预览棋子', () => {
+    const { move } = setup();
+    move(4, 4);
+    expect(ghosts()).toHaveLength(1);
+    expect(ghosts()[0].getAttribute('data-ghost')).toBe('2');
+    expect(ghosts()[0].getAttribute('cx')).toBe('4.5');
+  });
+
+  it('悬停已有棋子不显示预览', () => {
+    const { move } = setup();
+    move(0, 0);
+    expect(ghosts()).toHaveLength(0);
+  });
+
+  it('disabled 或未传 hoverColor 不显示', () => {
+    setup({ disabled: true }).move(4, 4);
+    expect(ghosts()).toHaveLength(0);
+    document.body.innerHTML = '';
+    setup({ hoverColor: undefined }).move(4, 4);
+    expect(ghosts()).toHaveLength(0);
+  });
+
+  it('移出棋盘后预览消失', () => {
+    const { svg, move } = setup();
+    move(4, 4);
+    fireEvent.pointerLeave(svg, { pointerType: 'mouse' });
+    expect(ghosts()).toHaveLength(0);
+  });
+
+  it('触屏 pointer 不显示预览', () => {
+    setup().move(4, 4, 'touch');
+    expect(ghosts()).toHaveLength(0);
+  });
+
+  it('点击回调交叉点下标（空点和棋子都回调）', () => {
+    const { svg, onPoint } = setup();
+    fireEvent.click(svg, { clientX: 4.5 * CELL, clientY: 2.5 * CELL });
+    fireEvent.click(svg, { clientX: 0.5 * CELL, clientY: 0.5 * CELL });
+    expect(onPoint.mock.calls).toEqual([[2 * SIZE + 4], [0]]);
+  });
+});

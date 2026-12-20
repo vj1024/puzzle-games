@@ -6,7 +6,8 @@ import i18n from '../../i18n';
 import { RecordsProvider } from '../../store/RecordsContext';
 import { HistoryPage } from '../../pages/HistoryPage';
 import { Gomoku } from './Gomoku';
-import { pointToIndex } from './coords';
+import { pointToIndex } from '../board-common/gridCoords';
+import { GOMOKU_SIZE } from './engine';
 
 const PX = 560;
 const cell = PX / 15;
@@ -42,10 +43,10 @@ describe('五子棋页面', () => {
   });
 
   it('pointToIndex 把坐标换算成最近的交叉点', () => {
-    expect(pointToIndex(7.5 * cell, 7.5 * cell, PX)).toBe(7 * 15 + 7);
-    expect(pointToIndex(0.1, 0.1, PX)).toBe(0);
-    expect(pointToIndex(PX + 1, 10, PX)).toBeNull();
-    expect(pointToIndex(-1, 10, PX)).toBeNull();
+    expect(pointToIndex(7.5 * cell, 7.5 * cell, PX, GOMOKU_SIZE)).toBe(7 * 15 + 7);
+    expect(pointToIndex(0.1, 0.1, PX, GOMOKU_SIZE)).toBe(0);
+    expect(pointToIndex(PX + 1, 10, PX, GOMOKU_SIZE)).toBeNull();
+    expect(pointToIndex(-1, 10, PX, GOMOKU_SIZE)).toBeNull();
   });
 
   it('同屏：点击两次落下黑白两子', () => {

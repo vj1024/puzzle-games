@@ -1,0 +1,105 @@
+import { useState, type MouseEvent, type PointerEvent } from 'react';
+import { pointToIndex, starPoints } from './gridCoords';
+import styles from './GridBoard.module.css';
+
+/** 点目标记：小方块表示归属，dead 的棋子半透明 */
+export type PointMark = 'black-area' | 'white-area' | 'dead';
+
+const GRADIENT = ['', 'url(#grid-board-black)', 'url(#grid-board-white)'];
+
+/** 通用 N 路棋盘（五子棋、围棋共用）：交叉点在每格中心，viewBox 每格 1 单位 */
+export function GridBoard({ size, cells, lastMove, marks, disabled, label, announce, onPoint, hoverColor }: {
+  size: number;
+  cells: (0 | 1 | 2)[];
+  lastMove?: number;
+  marks?: Map<number, PointMark>;
+  disabled: boolean;
+  label: string;
+  announce: string;
+  /** 点到空点或棋子都会回调，由调用方决定是否合法 */
+  onPoint(index: number): void;
+  /** 落子预览：鼠标悬停在空点上时画这个颜色的半透明棋子；不传则不预览 */
+  hoverColor?: 1 | 2;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+
+  const indexAt = (e: MouseEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return pointToIndex(e.clientX - rect.left, e.clientY - rect.top, rect.width, size);
+  };
+  const handleClick = (e: MouseEvent<SVGSVGElement>) => {
+    if (disabled) return;
+    const i = indexAt(e);
+    if (i !== null) onPoint(i);
+  };
+  // 触屏没有悬停，只跟踪鼠标，避免点击后残留预览
+  const handleMove = (e: PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === 'mouse') setHover(indexAt(e));
+  };
+  const ghost = !disabled && hoverColor && hover !== null && cells[hover] === 0 ? hover : null;
+  const x = (i: number) => (i % size) + 0.5;
+  const y = (i: number) => Math.floor(i / size) + 0.5;
+
+  return (
+    <div className={styles.wrap}>
+      <svg
+        className={`${styles.board} ${disabled ? '' : styles.active}`}
+        viewBox={`0 0 ${size} ${size}`}
+        role="img"
+        aria-label={label}
+        onClick={handleClick}
+        onPointerMove={handleMove}
+        onPointerLeave={() => setHover(null)}
+      >
+        <defs>
+          {/* 光源在左上：焦点偏左上的径向渐变做出球面高光 */}
+          <radialGradient id="grid-board-black" cx="0.5" cy="0.5" r="0.5" fx="0.35" fy="0.3">
+            <stop offset="0" className={styles.blackLight} />
+            <stop offset="1" className={styles.blackDark} />
+          </radialGradient>
+          <radialGradient id="grid-board-white" cx="0.5" cy="0.5" r="0.5" fx="0.35" fy="0.3">
+            <stop offset="0" className={styles.whiteLight} />
+            <stop offset="1" className={styles.whiteDark} />
+          </radialGradient>
+        </defs>
+        <rect width={size} height={size} className={styles.wood} />
+        {Array.from({ length: size }, (_, i) => (
+          <g key={i} className={styles.line}>
+            <line x1={0.5} y1={i + 0.5} x2={size - 0.5} y2={i + 0.5} />
+            <line x1={i + 0.5} y1={0.5} x2={i + 0.5} y2={size - 0.5} />
+          </g>
+        ))}
+        {starPoints(size).map(i => <circle key={i} cx={x(i)} cy={y(i)} r={0.1} className={styles.star} />)}
+        {cells.map((s, i) => s !== 0 && (
+          <circle
+            key={i}
+            data-stone={s}
+            cx={x(i)}
+            cy={y(i)}
+            r={0.44}
+            fill={GRADIENT[s]}
+            className={`${s === 2 ? styles.white : ''} ${marks?.get(i) === 'dead' ? styles.dead : ''}`}
+          />
+        ))}
+        {marks && [...marks].map(([i, m]) => m !== 'dead' && (
+          <rect
+            key={`m${i}`}
+            data-mark={m}
+            x={x(i) - 0.15}
+            y={y(i) - 0.15}
+            width={0.3}
+            height={0.3}
+            className={m === 'black-area' ? styles.blackArea : styles.whiteArea}
+          />
+        ))}
+        {lastMove !== undefined && cells[lastMove] !== 0 && (
+          <circle cx={x(lastMove)} cy={y(lastMove)} r={0.12} className={styles.lastMove} />
+        )}
+        {ghost !== null && (
+          <circle data-ghost={hoverColor} cx={x(ghost)} cy={y(ghost)} r={0.44} fill={GRADIENT[hoverColor!]} className={styles.ghost} />
+        )}
+      </svg>
+      <div className={styles.srOnly} aria-live="polite">{announce}</div>
+    </div>
+  );
+}

@@ -61,3 +61,22 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.dead {
+  opacity: 0.4;
+}
+
+.blackArea {
+  fill: var(--color-ink);
+}
+
+.whiteArea {
+  fill: var(--color-on-primary);
+  stroke: var(--color-ink);
+  stroke-width: 0.03;
+}
+
+.ghost {
+  opacity: 0.5;
+  pointer-events: none;
+}
