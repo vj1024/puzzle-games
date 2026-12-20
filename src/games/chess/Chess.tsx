@@ -14,11 +14,11 @@ import { checkedKing, chessRules, createChess, sanOf, type ChessPosition } from 
 import styles from './Chess.module.css';
 
 const DEFAULT_CONFIG: GameConfig = { mode: 'pve', humanPlayer: 0, level: 2 };
-/** 各档 Skill Level（-20~20）与每步思考时间；按试玩调整 */
+/** 各档 Skill Level（-20~20）与每步思考时间：取设计文档第 8 节的初始值，按试玩调整 */
 const AI_LEVELS: Record<Level, FairyLevel> = {
-  1: { skill: -15, movetimeMs: 200 },
-  2: { skill: -5, movetimeMs: 300 },
-  3: { skill: 3, movetimeMs: 500 },
+  1: { skill: -20, movetimeMs: 100 },
+  2: { skill: -10, movetimeMs: 200 },
+  3: { skill: 0, movetimeMs: 500 },
   4: { skill: 10, movetimeMs: 1000 },
   5: { skill: 20, movetimeMs: 2000 },
 };

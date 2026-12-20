@@ -79,7 +79,7 @@
 - 完整 FIDE 规则（[chess.js](https://github.com/jhlywa/chess.js)）：王车易位、吃过路兵、升变；将死、逼和、子力不足，以及**三次重复、50 回合自动判和**（不需要申请）
 - 先点己方棋子、再点可走点走子（空格画圆点、可吃的子画圆环）；走到底线时弹出升变选子，可取消
 - 人执黑时棋盘翻转；上一手起止格、被将军的王所在格高亮，并提示"将军！"
-- 人机 AI 为 [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish)（自行从源码编译成 WebAssembly）：5 档对应 Skill Level -15 / -5 / 3 / 10 / 20，每步思考 0.2 / 0.3 / 0.5 / 1 / 2 秒
+- 人机 AI 为 [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish)（自行从源码编译成 WebAssembly）：5 档对应 Skill Level -20 / -10 / 0 / 10 / 20，每步思考 0.1 / 0.2 / 0.5 / 1 / 2 秒
 - 引擎**不带 NNUE 神经网络**（官方网络 47.7 MB，不适合网页），用经典评估，wasm 约 1 MB；同样需要跨源隔离
 - 棋子图形为 lichess 的 cburnett（Colin M.L. Burnett，GPLv2+）
 
