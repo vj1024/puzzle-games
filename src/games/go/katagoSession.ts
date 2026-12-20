@@ -12,6 +12,7 @@ export type EmscriptenFactory = (options: {
   print: (line: string) => void;
   printErr: (line: string) => void;
   onAbort?: (reason: unknown) => void;
+  onExit?: (code: number) => void;
   wasmBinary?: Uint8Array;
 }) => Promise<EmscriptenModule>;
 
@@ -33,7 +34,8 @@ export async function startSession(factory: EmscriptenFactory, model: Uint8Array
   ].join('\n') + '\n';
   const waiters = new Map<string, { resolve(r: KataGoResponse): void; reject(e: Error): void }>();
   let lastError = '';
-  // 引擎 abort 后整个会话失效：之后的请求立即失败（AIClient 随即丢掉 worker、下次重建），不必等超时
+  // 引擎 abort 或 main 退出（如模型加载失败，KataGo 打日志后正常返回）后整个会话失效：
+  // 之后的请求立即失败（AIClient 随即丢掉 worker、下次重建），不必等超时
   let dead: Error | null = null;
 
   const failAll = (reason: string) => {
@@ -62,6 +64,7 @@ export async function startSession(factory: EmscriptenFactory, model: Uint8Array
       if (/error|exception|failed/i.test(line)) lastError = line.slice(0, 300);
     },
     onAbort: reason => failAll(lastError || `KataGo aborted: ${String(reason)}`),
+    onExit: code => failAll(lastError || `KataGo exited: ${code}`),
     ...(wasmBinary ? { wasmBinary } : {}),
   });
 
