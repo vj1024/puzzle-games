@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRecords } from '../../store/RecordsContext';
 import { AI_CANCELLED } from './aiClient';
-import type { BoardGameId, GameConfig, GameOutcome, MoveSource, Player, Rules } from './types';
+import { LEVELS, type BoardGameId, type GameConfig, type GameOutcome, type MoveSource, type Player, type Rules } from './types';
 
 export interface BoardGame<P, M> {
   config: GameConfig | null;        // null = 还没开局（显示设置面板）
@@ -29,6 +29,32 @@ function undoTarget<P>(positions: P[], rules: Rules<P, unknown>, config: GameCon
   return -1;
 }
 
+interface Saved<P, M> { config: GameConfig; positions: P[]; moves: M[]; startedAt: number }
+
+/** 读存档并逐手重放校验；格式不对、有非法着法或已终局都丢弃 */
+function loadSave<P, M>(key: string, rules: Rules<P, M>): Saved<P, M> | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    const c = s?.config;
+    if (!c || !['pvp', 'pve'].includes(c.mode) || ![0, 1].includes(c.humanPlayer) || !LEVELS.includes(c.level)
+      || !Array.isArray(s.moves) || s.initial == null) throw new Error('bad save');
+    const positions: P[] = [s.initial];
+    for (const m of s.moves as M[]) {
+      const next = rules.play(positions[positions.length - 1], m);
+      if (next === null) throw new Error('bad move');
+      positions.push(next);
+    }
+    if (rules.outcome(positions[positions.length - 1])) throw new Error('finished');
+    const config: GameConfig = { mode: c.mode, humanPlayer: c.humanPlayer, level: c.level };
+    return { config, positions, moves: s.moves, startedAt: Number(s.startedAt) || Date.now() };
+  } catch {
+    localStorage.removeItem(key);
+    return null;
+  }
+}
+
 /**
  * 通用对局流程：同屏 / 人机、悔棋、认输、AI 调度、终局记战绩。
  * createAi 只在第一次需要 AI 时调用一次（之后复用，卸载时 dispose）。
@@ -39,17 +65,24 @@ export function useBoardGame<P, M>(options: {
   createAi: () => MoveSource<P, M>;
   /** 战绩分开统计的变体（由开局局面决定），如围棋的棋盘大小 */
   variant?: (initial: P) => string;
+  /** 进行中的对局存到 localStorage 的这个键（存开局局面 + 着法，恢复时重放），重新进入页面时继续 */
+  saveKey?: string;
 }): BoardGame<P, M> {
-  const { game, rules, variant } = options;
+  const { game, rules, variant, saveKey } = options;
   const createAiRef = useRef(options.createAi);
   const aiRef = useRef<MoveSource<P, M> | null>(null);
   const { saveBoardGameResult } = useRecords();
 
-  const [config, setConfig] = useState<GameConfig | null>(null);
-  const [positions, setPositions] = useState<P[]>([]);
+  const [restored] = useState(() => (saveKey ? loadSave(saveKey, rules) : null));
+  const [config, setConfig] = useState<GameConfig | null>(restored?.config ?? null);
+  // 局面与着法一起更新：moves[i] 把 positions[i] 变成 positions[i+1]
+  const [line, setLine] = useState<{ positions: P[]; moves: M[] }>(
+    () => (restored ? { positions: restored.positions, moves: restored.moves } : { positions: [], moves: [] }),
+  );
+  const { positions } = line;
   const [resigned, setResigned] = useState<GameOutcome | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
-  const startedAtRef = useRef(0);
+  const startedAtRef = useRef(restored?.startedAt ?? 0);
   const recordedRef = useRef(false);
 
   const position = positions.length ? positions[positions.length - 1] : null;
@@ -72,7 +105,7 @@ export function useBoardGame<P, M>(options: {
         if (stale) return;
         const next = rules.play(position, move);
         if (next === null) setAiError('illegal');
-        else setPositions(ps => [...ps, next]);
+        else setLine(l => ({ positions: [...l.positions, next], moves: [...l.moves, move] }));
       },
       (e: unknown) => {
         const msg = e instanceof Error ? e.message : String(e);
@@ -89,6 +122,20 @@ export function useBoardGame<P, M>(options: {
     aiRef.current?.dispose();
     aiRef.current = null;
   }, []);
+
+  // 下过至少一手且未终局就存档，否则清掉
+  useEffect(() => {
+    if (!saveKey) return;
+    try {
+      if (config && line.moves.length && outcome === null) {
+        localStorage.setItem(saveKey, JSON.stringify({ config, initial: line.positions[0], moves: line.moves, startedAt: startedAtRef.current }));
+      } else {
+        localStorage.removeItem(saveKey);
+      }
+    } catch {
+      // 存储已满等：不影响对局
+    }
+  }, [saveKey, config, line, outcome]);
 
   // 终局只记一次
   useEffect(() => {
@@ -108,7 +155,7 @@ export function useBoardGame<P, M>(options: {
 
   const start = useCallback((next: GameConfig, initial: P) => {
     setConfig(next);
-    setPositions([initial]);
+    setLine({ positions: [initial], moves: [] });
     setResigned(null);
     setAiError(null);
     recordedRef.current = false;
@@ -119,14 +166,14 @@ export function useBoardGame<P, M>(options: {
     if (!isHumanTurn || position === null) return false;
     const next = rules.play(position, m);
     if (next === null) return false;
-    setPositions(ps => [...ps, next]);
+    setLine(l => ({ positions: [...l.positions, next], moves: [...l.moves, m] }));
     return true;
   }, [isHumanTurn, position, rules]);
 
   const undo = useCallback(() => {
     if (!canUndo || config === null) return;
     const target = undoTarget(positions, rules, config);
-    setPositions(ps => ps.slice(0, target + 1));
+    setLine(l => ({ positions: l.positions.slice(0, target + 1), moves: l.moves.slice(0, target) }));
     setAiError(null);
   }, [canUndo, config, positions, rules]);
 
@@ -140,7 +187,7 @@ export function useBoardGame<P, M>(options: {
 
   const reset = useCallback(() => {
     setConfig(null);
-    setPositions([]);
+    setLine({ positions: [], moves: [] });
     setResigned(null);
     setAiError(null);
   }, []);

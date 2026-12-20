@@ -273,3 +273,61 @@ describe('useBoardGame', () => {
     expect(g().positions).toEqual([[]]);
   });
 });
+
+describe('useBoardGame 自动存档', () => {
+  beforeEach(() => localStorage.clear());
+  const KEY = 'boardGameSave:test';
+
+  function mount(ai = new FakeAi()) {
+    const hook = renderHook(
+      () => useBoardGame<P, number>({ game: 'gomoku', rules: fakeRules, createAi: () => ai, saveKey: KEY }),
+      { wrapper: RecordsProvider },
+    );
+    return { ai, hook, g: () => hook.result.current };
+  }
+
+  it('进行中的对局自动保存，重新进入后恢复', () => {
+    const a = mount();
+    act(() => a.g().start(PVP, [100]));
+    act(() => { a.g().move(1); });
+    act(() => { a.g().move(2); });
+    a.hook.unmount();
+    const b = mount();
+    expect(b.g().config).toEqual(PVP);
+    expect(b.g().positions).toEqual([[100], [100, 1], [100, 1, 2]]);
+    act(() => { b.g().undo(); });
+    expect(b.g().position).toEqual([100, 1]);
+  });
+
+  it('人机对局恢复后轮到 AI 会继续请求', () => {
+    const a = mount();
+    act(() => a.g().start(PVE, []));
+    act(() => { a.g().move(1); });
+    a.hook.unmount();
+    const b = mount();
+    expect(b.g().aiThinking).toBe(true);
+    expect(b.ai.calls[0][0]).toEqual([1]);
+  });
+
+  it('终局、回到设置面板后清除存档', () => {
+    const a = mount();
+    act(() => a.g().start(PVP, []));
+    act(() => { a.g().move(1); });
+    expect(localStorage.getItem(KEY)).not.toBeNull();
+    act(() => a.g().reset());
+    expect(localStorage.getItem(KEY)).toBeNull();
+    act(() => a.g().start(PVP, []));
+    for (const m of [1, 2, 3, 4, 5]) act(() => { a.g().move(m); });
+    expect(a.g().outcome).not.toBeNull();
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('存档损坏或无法重放时丢弃', () => {
+    localStorage.setItem(KEY, JSON.stringify({ config: PVP, initial: [], moves: [1, 1], startedAt: 0 })); // 第二手非法
+    expect(mount().g().config).toBeNull();
+    localStorage.setItem(KEY, '{not json');
+    expect(mount().g().config).toBeNull();
+    localStorage.setItem(KEY, JSON.stringify({ config: { mode: 'x' }, initial: [], moves: [], startedAt: 0 }));
+    expect(mount().g().config).toBeNull();
+  });
+});

@@ -35,7 +35,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
   const createRef = useRef(createAi);
   const aiRef = useRef<GoEngine | null>(null);
   const getAi = useCallback(() => (aiRef.current ??= createRef.current()), []);
-  const game = useBoardGame<GoPosition, GoMove>({ game: 'go', rules: goRules, createAi: getAi, variant: goVariant });
+  const game = useBoardGame<GoPosition, GoMove>({ game: 'go', rules: goRules, createAi: getAi, variant: goVariant, saveKey: 'boardGameSave:go' });
   const { getBoardGameStats } = useRecords();
   const [dismissed, setDismissed] = useState(false);
   // 判死子：双人模式手动请求的局面、失败的局面（人机模式的请求由 enteredScoring 推导）

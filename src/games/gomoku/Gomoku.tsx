@@ -23,7 +23,7 @@ const createAi = () => new AIClient<GomokuPosition, number>(
 export function Gomoku() {
   const { t } = useTranslation();
   const [saved, setSaved] = useLocalStorage<Saved>('boardGameConfig:gomoku', DEFAULT_CONFIG);
-  const game = useBoardGame<GomokuPosition, number>({ game: 'gomoku', rules: gomokuRules, createAi });
+  const game = useBoardGame<GomokuPosition, number>({ game: 'gomoku', rules: gomokuRules, createAi, saveKey: 'boardGameSave:gomoku' });
   const { getBoardGameStats } = useRecords();
   const [dismissed, setDismissed] = useState(false);
   const names: [string, string] = [t('gomoku.black'), t('gomoku.white')];

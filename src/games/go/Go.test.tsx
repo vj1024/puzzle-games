@@ -91,6 +91,17 @@ describe('围棋页面', () => {
     expect(screen.queryByText('此处不能落子：自杀')).toBeNull();
   });
 
+  it('离开页面后回来继续上局', () => {
+    startPvp();
+    clickPoint(0, 1);
+    clickPoint(0, 0);
+    clickPoint(1, 0);
+    cleanup();
+    renderGo();
+    expect(stones()).toBe(2);
+    expect(screen.getByText('提子 黑 1 白 0')).toBeTruthy();
+  });
+
   it('双方停一手进入点目', () => {
     startPvp();
     pass();
