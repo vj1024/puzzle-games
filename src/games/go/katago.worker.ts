@@ -4,7 +4,7 @@
 import type { Level } from '../board-common/types';
 import type { GoTask } from './goAI';
 import { deadFromOwnership, moveQuery, ownershipQuery, pickMove } from './katagoQuery';
-import { fetchBytes } from './download';
+import { fetchBytes } from '../board-common/download';
 import { startSession, type EmscriptenFactory, type KataGoSession } from './katagoSession';
 
 const scope = self as unknown as {
