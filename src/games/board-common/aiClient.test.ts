@@ -22,11 +22,13 @@ function setup(timeoutMs?: number) {
 afterEach(() => vi.useRealTimers());
 
 describe('AIClient', () => {
-  it('首次 request 时才创建 worker', () => {
-    const { client, factory } = setup();
+  it('首次 request 时才创建 worker，之后复用', async () => {
+    const { client, factory, workers } = setup();
     expect(factory).toHaveBeenCalledTimes(0);
-    client.request('p', 1).catch(() => {});
+    const p = client.request('p', 1);
     expect(factory).toHaveBeenCalledTimes(1);
+    workers[0].reply({ id: workers[0].lastId(), move: 1 });
+    await p;
     client.request('p', 1).catch(() => {});
     expect(factory).toHaveBeenCalledTimes(1);
   });
@@ -48,9 +50,28 @@ describe('AIClient', () => {
     await expect(p).rejects.toThrow(AI_CANCELLED);
     expect(() => workers[0].reply({ id: oldId, move: 1 })).not.toThrow();
     const p2 = client.request('p', 1);
-    workers[0].reply({ id: oldId, move: 1 }); // 迟到的旧响应
-    workers[0].reply({ id: workers[0].lastId(), move: 2 });
+    const w = workers[workers.length - 1];
+    w.reply({ id: oldId, move: 1 }); // 迟到的旧响应
+    w.reply({ id: w.lastId(), move: 2 });
     await expect(p2).resolves.toBe(2);
+  });
+
+  it('cancel 进行中的请求会终止 worker，下次请求重建（真正停止计算）', async () => {
+    const { client, workers, factory } = setup();
+    client.request('p', 1).catch(() => {});
+    client.cancel();
+    expect(workers[0].terminated).toBe(1);
+    client.request('p', 1).catch(() => {});
+    expect(factory).toHaveBeenCalledTimes(2);
+  });
+
+  it('没有进行中的请求时 cancel 不终止 worker', async () => {
+    const { client, workers } = setup();
+    const p = client.request('p', 1);
+    workers[0].reply({ id: workers[0].lastId(), move: 3 });
+    await p;
+    client.cancel();
+    expect(workers[0].terminated).toBe(0);
   });
 
   it('新请求取代旧请求', async () => {
@@ -58,8 +79,16 @@ describe('AIClient', () => {
     const p1 = client.request('a', 1);
     const p2 = client.request('b', 1);
     await expect(p1).rejects.toThrow(AI_CANCELLED);
-    workers[0].reply({ id: workers[0].lastId(), move: 5 });
+    const w = workers[workers.length - 1];
+    w.reply({ id: w.lastId(), move: 5 });
     await expect(p2).resolves.toBe(5);
+  });
+
+  it('创建 worker 失败时请求被拒绝而不是同步抛错', async () => {
+    const client = new AIClient<string, number>(() => { throw new Error('SecurityError'); });
+    let p: Promise<number> | undefined;
+    expect(() => { p = client.request('p', 1); }).not.toThrow();
+    await expect(p).rejects.toThrow('SecurityError');
   });
 
   it('超时', async () => {

@@ -8,6 +8,7 @@
   aspect-ratio: 1;
   border-radius: var(--radius-md);
   user-select: none;
+  touch-action: manipulation; /* 快速连点不触发双击缩放 */
 }
 
 .active {

@@ -43,7 +43,13 @@ export class AIClient<P, M> implements MoveSource<P, M> {
 
   request(position: P, level: Level): Promise<M> {
     this.cancel();
-    const worker = this.ensureWorker();
+    let worker: WorkerLike;
+    try {
+      worker = this.ensureWorker();
+    } catch (e) {
+      // 例如 CSP 拦截时 new Worker 会同步抛错：转成被拒绝的请求，由界面显示"AI 出错"
+      return Promise.reject(e instanceof Error ? e : new Error(String(e)));
+    }
     const id = this.nextId++;
     return new Promise<M>((resolve, reject) => {
       const timer = setTimeout(() => this.settle(id, new Error(AI_TIMEOUT)), this.timeoutMs);
@@ -52,8 +58,12 @@ export class AIClient<P, M> implements MoveSource<P, M> {
     });
   }
 
+  /** 有计算在跑时直接终止 worker（worker 单线程，否则会把旧请求算完才处理新请求），下次请求再重建 */
   cancel(): void {
-    if (this.pending) this.settle(this.pending.id, new Error(AI_CANCELLED));
+    if (!this.pending) return;
+    this.settle(this.pending.id, new Error(AI_CANCELLED));
+    this.worker?.terminate();
+    this.worker = null;
   }
 
   dispose(): void {
