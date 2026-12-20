@@ -127,6 +127,11 @@
     "boardLabel": "围棋棋盘，{{size}} 路，已下 {{moves}} 手，轮到{{name}}",
     "reason": {
       "score": "数子"
+    },
+    "illegal": {
+      "suicide": "此处不能落子：自杀",
+      "ko": "此处不能落子：打劫（不能立即回提）",
+      "occupied": "此处不能落子"
     }
   }
 }

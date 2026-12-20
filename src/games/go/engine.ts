@@ -78,8 +78,22 @@ export function captureInfo(prev: GoPosition, next: GoPosition): { captured: num
   return { captured, attackers: [...attackers].sort((a, b) => a - b) };
 }
 
+/** 不能落子的原因：已有子（或越界）、自杀、全局同形（打劫） */
+export type PlayError = 'occupied' | 'suicide' | 'ko';
+
+/** 对局阶段在 index 落子不合法时返回原因，合法返回 null */
+export function playError(p: GoPosition, index: number): PlayError | null {
+  const r = tryPlace(p, index);
+  return typeof r === 'string' ? r : null;
+}
+
 function placeStone(p: GoPosition, index: number): GoPosition | null {
-  if (!Number.isInteger(index) || index < 0 || index >= p.cells.length || p.cells[index] !== 0) return null;
+  const r = tryPlace(p, index);
+  return typeof r === 'string' ? null : r;
+}
+
+function tryPlace(p: GoPosition, index: number): GoPosition | PlayError {
+  if (!Number.isInteger(index) || index < 0 || index >= p.cells.length || p.cells[index] !== 0) return 'occupied';
   const color: GoStone = p.moves.length % 2 === 0 ? 1 : 2;
   const enemy: GoStone = color === 1 ? 2 : 1;
   const cells = p.cells.slice();
@@ -93,9 +107,9 @@ function placeStone(p: GoPosition, index: number): GoPosition | null {
       captured += g.stones.length;
     }
   }
-  if (groupAt(cells, p.size, index).liberties.length === 0) return null; // 自杀
+  if (groupAt(cells, p.size, index).liberties.length === 0) return 'suicide';
   const key = zobristKey(cells, p.size);
-  if (p.hashes.includes(key)) return null; // 全局同形
+  if (p.hashes.includes(key)) return 'ko'; // 全局同形
   const captures: [number, number] = [...p.captures];
   captures[color - 1] += captured;
   return { ...p, cells, moves: [...p.moves, { type: 'play', index }], captures, passes: 0, hashes: [...p.hashes, key] };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { captureInfo, createGo, goRules, type GoMove, type GoPosition } from './engine';
+import { captureInfo, createGo, goRules, playError, type GoMove, type GoPosition } from './engine';
 import { zobristKey } from './zobrist';
 import { positionFrom, pt } from './testUtils';
 
@@ -55,6 +55,15 @@ describe('围棋规则', () => {
     const seen: GoPosition = { ...p, hashes: [...p.hashes, key] };
     expect(seen.hashes).toContain(key);
     expect(play(seen, 4, 5)).toBeNull();
+  });
+
+  it('playError 给出不能落子的原因', () => {
+    expect(playError(positionFrom(S, ['.O', 'OO']), 0)).toBe('suicide');
+    const p = positionFrom(S, ['.XO', 'XO.O', '.XO']);
+    const afterTake = play(p, 1, 2)!;
+    expect(playError(afterTake, pt(1, 1, S))).toBe('ko');
+    expect(playError(afterTake, pt(0, 1, S))).toBe('occupied');
+    expect(playError(afterTake, pt(8, 8, S))).toBeNull();
   });
 
   it('不能下在已有棋子上或越界', () => {

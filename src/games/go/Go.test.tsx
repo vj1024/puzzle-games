@@ -80,6 +80,17 @@ describe('围棋页面', () => {
     expect(document.querySelectorAll('[data-vanish="2"]')).toHaveLength(1);
   });
 
+  it('点到不能落子的点给出原因，正常落子后提示消失', () => {
+    startPvp();
+    clickPoint(0, 1);
+    clickPoint(8, 8);
+    clickPoint(1, 0);
+    clickPoint(0, 0); // 白自杀
+    expect(screen.getByText('此处不能落子：自杀')).toBeTruthy();
+    clickPoint(5, 5);
+    expect(screen.queryByText('此处不能落子：自杀')).toBeNull();
+  });
+
   it('双方停一手进入点目', () => {
     startPvp();
     pass();

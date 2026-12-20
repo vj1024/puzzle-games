@@ -9,7 +9,7 @@ import { GameSetup, SetupOption } from '../board-common/GameSetup';
 import { GridBoard, type BoardFlash, type PointMark } from '../board-common/GridBoard';
 import type { GameConfig, GameOutcome, MoveSource } from '../board-common/types';
 import { useBoardGame } from '../board-common/useBoardGame';
-import { captureInfo, createGo, GO_SIZES, goRules, type GoMove, type GoPosition, type GoSize } from './engine';
+import { captureInfo, createGo, GO_SIZES, goRules, playError, type GoMove, type GoPosition, type GoSize, type PlayError } from './engine';
 import { GoAI } from './goAI';
 import { toGtp } from './katagoQuery';
 import { scoreArea } from './scoring';
@@ -42,6 +42,8 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
   const [requested, setRequested] = useState<GoPosition | null>(null);
   const [failedFor, setFailedFor] = useState<GoPosition | null>(null);
   const [settled, setSettled] = useState(() => new Set<GoPosition>()); // 已拿到结果的局面
+  // 刚才点到的不能落子的点：只在同一局面下显示原因
+  const [illegal, setIllegal] = useState<{ at: GoPosition; reason: PlayError } | null>(null);
   const names: [string, string] = [t('go.black'), t('go.white')];
   const { config, position, positions, outcome } = game;
 
@@ -116,8 +118,9 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
     if (!position) return;
     if (scoring) {
       if (position.cells[i]) game.move({ type: 'toggleDead', index: i });
-    } else if (position.cells[i] === 0) {
-      game.move({ type: 'play', index: i });
+    } else if (position.cells[i] === 0 && game.isHumanTurn && !game.move({ type: 'play', index: i })) {
+      const reason = playError(position, i);
+      if (reason) setIllegal({ at: position, reason });
     }
   };
 
@@ -165,6 +168,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
             hoverColor={scoring ? undefined : toMove === 0 ? 1 : 2}
             flash={flash}
           />
+          {illegal?.at === position && <p className={styles.notice} role="alert">{t(`go.illegal.${illegal.reason}`)}</p>}
           {scoring && area && !outcome ? (
             <ScorePanel
               score={area.score}

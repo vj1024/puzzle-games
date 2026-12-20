@@ -127,6 +127,11 @@
     "boardLabel": "Go board, {{size}}×{{size}}, {{moves}} moves played, {{name}} to move",
     "reason": {
       "score": "by area count"
+    },
+    "illegal": {
+      "suicide": "Can't play here: suicide",
+      "ko": "Can't play here: ko (no immediate recapture)",
+      "occupied": "Can't play here"
     }
   }
 }
