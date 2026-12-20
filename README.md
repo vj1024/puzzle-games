@@ -50,6 +50,9 @@
 
 四种棋共用一套对局框架：双人同屏对战，或人机对战（5 档难度：入门、初级、中级、高级、大师）；支持悔棋、认输，人机模式按难度记录胜负和战绩。AI 在 Web Worker 中计算，不阻塞页面。
 
+- 进行中的对局自动存档，刷新或离开页面后回来直接继续（一手未下的不存）
+- 鼠标悬停显示半透明落子预览；触屏上格子小于 32px 时（如手机上的 19 路、五子棋）先点一下预览、再点同一点确认落子
+
 ### 3. 五子棋（Gomoku）
 
 - 15×15 棋盘，黑先，横、竖、斜任一方向连成五子获胜；下满无人连五判和
@@ -57,6 +60,7 @@
   - **无禁手**：双方连成五子或更多都算赢
   - **连珠禁手**：黑棋禁三三、四四、长连（轮到黑棋时棋盘用红叉标出禁手点，点了不会落子）；黑棋恰好五连优先于禁手；白棋无禁手，长连也算赢
 - 人机 AI 为本项目自研：棋型评估 + Alpha-Beta 搜索 + 迭代加深，大师档另做 VCF（连续冲四）必胜搜索；高级、大师每步分别思考约 1 秒、2 秒
+- 连成五子时获胜连线闪烁后常亮
 - 最后一手标红点；屏幕阅读器会播报最后一手坐标（列 A–O，行 1–15）
 - 已知限制：棋盘暂不支持键盘落子
 
@@ -67,7 +71,8 @@
 - 点目：点击棋块切换死活，实时显示双方得分，确认后结束；可"继续对局"回到对局。人机模式进入点目时由 KataGo 自动标出死子，双人模式可手动点"自动判断死子"
 - 人机 AI 为 [KataGo](https://github.com/lightvector/KataGo)（编译成 WebAssembly 在浏览器里运行，网络 g170-b6c96）：入门 ~ 中级只用策略网络（入门、初级加随机），高级 50 次搜索（≤ 2 秒），大师 300 次搜索（≤ 5 秒）
 - **人机对战需要跨源隔离**（COOP/COEP 响应头）和安全上下文（HTTPS 或 localhost），否则只能双人对战；首次人机对局要下载约 5.6 MB 引擎和网络
-- 鼠标悬停时显示半透明的落子预览（五子棋同样有）
+- 吃子时先闪围住对方的子、再闪被提的子后消失；点到不能落子的点（自杀、打劫）会提示原因
+- 人机战绩按棋盘大小分开统计
 
 ### 后续棋类
 
@@ -228,14 +233,14 @@ interface StorageSchema {
     sudoku: {
       [key in 'easy' | 'medium' | 'hard']: { time: number } | null;
     };
-    boardGames?: {   // 人机战绩，按游戏和难度；同屏对战不计
+    boardGames?: {   // 人机战绩，按游戏（有变体时为 `go:9` 这样的键）和难度；同屏对战不计
       [game: string]: { [level: number]: { win: number; loss: number; draw: number } };
     };
   };
   history: Array<   // 已完成对局，最新在前，最多 1000 条
     | { game: 'sliding-puzzle'; size: number; time: number; steps: number; completedAt: number }
     | { game: 'sudoku'; difficulty: string; time: number; completedAt: number }
-    | { game: 'gomoku' | 'go'; mode: 'pvp' | 'pve'; level?: 1|2|3|4|5; humanPlayer?: 0|1;
+    | { game: 'gomoku' | 'go'; variant?: string /* 围棋：棋盘大小 */; mode: 'pvp' | 'pve'; level?: 1|2|3|4|5; humanPlayer?: 0|1;
         winner: 0 | 1 | null; reason: string; moves: number; time: number; completedAt: number }
   >;
   settings: {
@@ -245,6 +250,9 @@ interface StorageSchema {
   slidingPuzzleSize: string; // 华容道上次选择的尺寸
   'boardGameConfig:gomoku': { mode; humanPlayer; level; rule: 'freestyle' | 'renju' }; // 五子棋上次的开局设置
   'boardGameConfig:go': { mode; humanPlayer; level; size: 9 | 13 | 19 };            // 围棋上次的开局设置
+  'boardGameSave:gomoku' | 'boardGameSave:go': {  // 进行中的对局（恢复时重放校验）
+    config: { mode; humanPlayer; level }; initial: Position; moves: Move[]; startedAt: number;
+  };
 }
 ```
 
