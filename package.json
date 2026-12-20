@@ -8,7 +8,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:katago": "bash -c \"source .external/emsdk/emsdk_env.sh >/dev/null && python3 scripts/build-katago-wasm.py\"",
+    "smoke:katago": "node scripts/katago-smoke.mjs"
   },
   "dependencies": {
     "i18next": "^26.1.0",
