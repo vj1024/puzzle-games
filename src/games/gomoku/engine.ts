@@ -1,0 +1,68 @@
+import type { GameOutcome, Rules } from '../board-common/types';
+import { forbiddenKind } from './renju';
+
+export const GOMOKU_SIZE = 15;
+const CELLS = GOMOKU_SIZE * GOMOKU_SIZE;
+
+/** 空 / 黑 / 白 */
+export type Stone = 0 | 1 | 2;
+export type GomokuRule = 'freestyle' | 'renju';
+/** cells 长 225，下标 = row*15+col；moves 为落子顺序 */
+export interface GomokuPosition { rule: GomokuRule; cells: Stone[]; moves: number[] }
+
+/** 四个方向：横、竖、主对角、副对角 */
+export const DIRECTIONS: readonly [number, number][] = [[0, 1], [1, 0], [1, 1], [1, -1]];
+
+/** 沿 (dr, dc) 从 index 走 k 步后的下标，出界返回 -1 */
+export function step(index: number, dr: number, dc: number, k: number): number {
+  const r = Math.floor(index / GOMOKU_SIZE) + dr * k;
+  const c = (index % GOMOKU_SIZE) + dc * k;
+  return r < 0 || r >= GOMOKU_SIZE || c < 0 || c >= GOMOKU_SIZE ? -1 : r * GOMOKU_SIZE + c;
+}
+
+/** 过 index、与 index 同色、沿 (dr, dc) 双向连续的子数 */
+export function runLength(cells: Stone[], index: number, dr: number, dc: number): number {
+  const color = cells[index];
+  if (!color) return 0;
+  let n = 1;
+  for (const sign of [1, -1]) {
+    for (let k = 1; ; k++) {
+      const i = step(index, dr * sign, dc * sign, k);
+      if (i < 0 || cells[i] !== color) break;
+      n++;
+    }
+  }
+  return n;
+}
+
+export function createGomoku(rule: GomokuRule): GomokuPosition {
+  return { rule, cells: Array(CELLS).fill(0), moves: [] };
+}
+
+/** 只根据最后一手判断，不扫全盘 */
+function outcome(p: GomokuPosition): GameOutcome | null {
+  const last = p.moves[p.moves.length - 1];
+  if (last === undefined) return null;
+  const color = p.cells[last];
+  const runs = DIRECTIONS.map(([dr, dc]) => runLength(p.cells, last, dr, dc));
+  if (color === 2 || p.rule === 'freestyle') {
+    if (runs.some(n => n >= 5)) return { winner: color === 1 ? 0 : 1, reason: 'five' };
+  } else {
+    if (runs.includes(5)) return { winner: 0, reason: 'five' };
+    const before = p.cells.slice();
+    before[last] = 0;
+    if (forbiddenKind(before, last)) return { winner: 1, reason: 'forbidden' };
+  }
+  return p.moves.length === CELLS ? { winner: null, reason: 'board-full' } : null;
+}
+
+export const gomokuRules: Rules<GomokuPosition, number> = {
+  toMove: p => (p.moves.length % 2) as 0 | 1,
+  play(p, m) {
+    if (!Number.isInteger(m) || m < 0 || m >= CELLS || p.cells[m] !== 0 || outcome(p)) return null;
+    const cells = p.cells.slice();
+    cells[m] = p.moves.length % 2 === 0 ? 1 : 2;
+    return { rule: p.rule, cells, moves: [...p.moves, m] };
+  },
+  outcome,
+};
