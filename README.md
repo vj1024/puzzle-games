@@ -46,6 +46,24 @@
 - 最佳记录保存（按难度记录完成时间）
 - 检查：标出与答案不符的格子
 
+## 棋类游戏
+
+四种棋共用一套对局框架：双人同屏对战，或人机对战（5 档难度：入门、初级、中级、高级、大师）；支持悔棋、认输，人机模式按难度记录胜负和战绩。AI 在 Web Worker 中计算，不阻塞页面。
+
+### 3. 五子棋（Gomoku）
+
+- 15×15 棋盘，黑先，横、竖、斜任一方向连成五子获胜；下满无人连五判和
+- 两种规则：
+  - **无禁手**：双方连成五子或更多都算赢
+  - **连珠禁手**：黑棋禁三三、四四、长连（走出禁手判负）；黑棋恰好五连优先于禁手；白棋无禁手，长连也算赢
+- 人机 AI 为本项目自研：棋型评估 + Alpha-Beta 搜索 + 迭代加深，大师档另做 VCF（连续冲四）必胜搜索；高级、大师每步分别思考约 1 秒、2 秒
+- 最后一手标红点；屏幕阅读器会播报最后一手坐标（列 A–O，行 1–15）
+- 已知限制：棋盘暂不支持键盘落子
+
+### 后续棋类
+
+围棋、国际象棋、中国象棋将依次加入，设计见 `docs/superpowers/specs/2026-12-20-board-games-design.md`。
+
 ## 技术架构
 
 ### 技术栈
@@ -89,13 +107,27 @@ puzzle-games/
 │   │   │   ├── engine.ts               # 游戏逻辑（打乱、移动、检测完成）
 │   │   │   ├── engine.test.ts
 │   │   │   └── hooks.ts                # 游戏状态、计时、暂停
-│   │   └── sudoku/
-│   │       ├── Sudoku.tsx
-│   │       ├── Sudoku.module.css
-│   │       ├── engine.ts               # 生成唯一解谜题、校验
-│   │       ├── engine.test.ts
-│   │       ├── hooks.ts                # 游戏状态、撤销/重做、暂停
-│   │       └── hooks.test.tsx
+│   │   ├── sudoku/
+│   │   │   ├── Sudoku.tsx
+│   │   │   ├── Sudoku.module.css
+│   │   │   ├── engine.ts               # 生成唯一解谜题、校验
+│   │   │   ├── engine.test.ts
+│   │   │   ├── hooks.ts                # 游戏状态、撤销/重做、暂停
+│   │   │   └── hooks.test.tsx
+│   │   ├── board-common/               # 棋类共用层
+│   │   │   ├── types.ts                # Rules、MoveSource、GameConfig 等类型
+│   │   │   ├── useBoardGame.ts         # 对局流程：同屏/人机、悔棋、认输、AI 调度、战绩
+│   │   │   ├── aiClient.ts             # Web Worker 封装：取消、超时、丢弃过期结果
+│   │   │   ├── GameSetup.tsx           # 开局设置面板
+│   │   │   └── GameControls.tsx        # 对局操作栏
+│   │   └── gomoku/
+│   │       ├── Gomoku.tsx              # 页面
+│   │       ├── Board.tsx               # SVG 棋盘
+│   │       ├── coords.ts               # 点击坐标换算、坐标记法
+│   │       ├── engine.ts               # 落子、胜负判断
+│   │       ├── renju.ts                # 连珠禁手判断
+│   │       ├── ai.ts                   # AI（纯函数）
+│   │       └── ai.worker.ts            # AI worker 入口
 │   ├── hooks/                # 通用 hooks
 │   │   ├── useTimer.ts       # 计时 hook
 │   │   └── useLocalStorage.ts # localStorage 封装
@@ -124,6 +156,7 @@ puzzle-games/
 | `/`               | 首页    | 游戏列表入口，展示所有可用游戏卡片 |
 | `/sliding-puzzle` | 数字华容道 | 游戏页面              |
 | `/sudoku`         | 数独    | 游戏页面              |
+| `/gomoku`         | 五子棋   | 游戏页面（开局设置 → 对局）    |
 | `/history`        | 历史记录  | 所有已完成对局          |
 
 ### 设计规范
@@ -155,6 +188,8 @@ puzzle-games/
 
 每个游戏的 `engine.ts` 是不依赖 React 的纯函数（输入旧状态、返回新状态），`hooks.ts` 负责把引擎接到 React 状态、计时和记录上。这样核心逻辑与 UI 解耦，便于单元测试。
 
+棋类的规则引擎实现 `board-common/types.ts` 里的 `Rules<P, M>` 接口，交给通用的 `useBoardGame`；AI 实现为 `MoveSource<P, M>`（目前是本地 Web Worker，将来也可以换成网络对手）。AI worker 只在人机模式第一次需要 AI 时才创建。
+
 ### 数据存储结构（localStorage）
 
 ```typescript
@@ -166,16 +201,22 @@ interface StorageSchema {
     sudoku: {
       [key in 'easy' | 'medium' | 'hard']: { time: number } | null;
     };
+    boardGames?: {   // 人机战绩，按游戏和难度；同屏对战不计
+      [game: string]: { [level: number]: { win: number; loss: number; draw: number } };
+    };
   };
   history: Array<   // 已完成对局，最新在前，最多 1000 条
     | { game: 'sliding-puzzle'; size: number; time: number; steps: number; completedAt: number }
     | { game: 'sudoku'; difficulty: string; time: number; completedAt: number }
+    | { game: 'gomoku'; mode: 'pvp' | 'pve'; level?: 1|2|3|4|5; humanPlayer?: 0|1;
+        winner: 0 | 1 | null; reason: string; moves: number; time: number; completedAt: number }
   >;
   settings: {
     language: 'zh' | 'en';
     soundEnabled: boolean;  // 预留，音效尚未实现
   };
   slidingPuzzleSize: string; // 华容道上次选择的尺寸
+  'boardGameConfig:gomoku': { mode; humanPlayer; level; rule: 'freestyle' | 'renju' }; // 五子棋上次的开局设置
 }
 ```
 
@@ -205,6 +246,13 @@ interface StorageSchema {
 - 更多益智游戏（2048、扫雷、连连看等）
 - PWA 支持（离线可玩）
 - 深色模式
+
+### 棋类游戏
+
+- [x] M1：GPL-3.0 许可证、棋类公共层、五子棋（无禁手 / 连珠，5 档自研 AI）
+- [ ] M2：围棋（9/13/19 路，中国规则数子，AI 基于 KataGo）
+- [ ] M3：国际象棋（chess.js 规则，Fairy-Stockfish AI）
+- [ ] M4：中国象棋（自研规则，Fairy-Stockfish AI）
 
 ## 许可证
 
