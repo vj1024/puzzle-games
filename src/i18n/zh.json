@@ -21,6 +21,10 @@
     "go": {
       "name": "围棋",
       "desc": "围地多者胜"
+    },
+    "chess": {
+      "name": "国际象棋",
+      "desc": "将死对方的王"
     }
   },
   "common": {
@@ -93,7 +97,8 @@
       "resign": "认输"
     },
     "turn": "轮到{{name}}",
-    "playAgain": "再来一局"
+    "playAgain": "再来一局",
+    "needIsolation": "人机对战需要安全连接和跨源隔离，当前环境不可用"
   },
   "gomoku": {
     "title": "五子棋",
@@ -129,7 +134,6 @@
     "resume": "继续对局",
     "score": "黑 {{black}} · 白 {{white}}（含贴目 7.5）",
     "captures": "提子 黑 {{black}} 白 {{white}}",
-    "needIsolation": "人机对战需要安全连接和跨源隔离，当前环境不可用",
     "boardLabel": "围棋棋盘，{{size}} 路，已下 {{moves}} 手，轮到{{name}}",
     "reason": {
       "score": "数子"
@@ -148,6 +152,18 @@
       "r": "车",
       "b": "象",
       "n": "马"
+    },
+    "title": "国际象棋",
+    "white": "白方",
+    "black": "黑方",
+    "boardLabel": "国际象棋棋盘",
+    "check": "将军！",
+    "reason": {
+      "checkmate": "将死",
+      "stalemate": "逼和",
+      "insufficient": "子力不足",
+      "repetition": "三次重复",
+      "fifty-move": "50 回合规则"
     }
   }
 }

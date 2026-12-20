@@ -25,8 +25,16 @@ const TABS = [
   { game: 'sudoku', titleKey: 'sudoku.title' },
   { game: 'gomoku', titleKey: 'gomoku.title' },
   { game: 'go', titleKey: 'go.title' },
+  { game: 'chess', titleKey: 'chess.title' },
 ] as const;
 type Tab = typeof TABS[number]['game'];
+/** 各棋类先手、后手的文案键（国际象棋白方先走） */
+const SIDES: Record<BoardGameHistoryEntry['game'], [string, string]> = {
+  gomoku: ['black', 'white'],
+  go: ['black', 'white'],
+  chess: ['white', 'black'],
+  xiangqi: ['red', 'black'],
+};
 
 export function HistoryPage() {
   const { t, i18n } = useTranslation();
@@ -37,7 +45,7 @@ export function HistoryPage() {
 
   /** 棋类：模式（人机带难度）· 结果 */
   const boardLabel = (e: BoardGameHistoryEntry) => {
-    const names = [t(`${e.game}.black`), t(`${e.game}.white`)];
+    const names = SIDES[e.game].map(s => t(`${e.game}.${s}`));
     const result = e.winner === null
       ? t('boardGame.draw')
       : e.mode === 'pve'

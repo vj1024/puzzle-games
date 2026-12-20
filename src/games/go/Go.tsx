@@ -155,7 +155,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
             value={saved.size}
             onPick={size => setSaved({ ...saved, size })}
           />
-          {pveBlocked && <p className={styles.notice}>{t('go.needIsolation')}</p>}
+          {pveBlocked && <p className={styles.notice}>{t('boardGame.needIsolation')}</p>}
         </GameSetup>
       ) : (
         <>

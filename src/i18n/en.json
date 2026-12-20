@@ -21,6 +21,10 @@
     "go": {
       "name": "Go",
       "desc": "Surround more territory"
+    },
+    "chess": {
+      "name": "Chess",
+      "desc": "Checkmate the king"
     }
   },
   "common": {
@@ -93,7 +97,8 @@
       "resign": "by resignation"
     },
     "turn": "{{name}} to move",
-    "playAgain": "Play again"
+    "playAgain": "Play again",
+    "needIsolation": "vs AI needs a secure, cross-origin-isolated page"
   },
   "gomoku": {
     "title": "Gomoku",
@@ -129,7 +134,6 @@
     "resume": "Resume",
     "score": "Black {{black}} · White {{white}} (incl. 7.5 komi)",
     "captures": "Captures B {{black}} W {{white}}",
-    "needIsolation": "vs AI needs a secure, cross-origin-isolated page",
     "boardLabel": "Go board, {{size}}×{{size}}, {{moves}} moves played, {{name}} to move",
     "reason": {
       "score": "by area count"
@@ -148,6 +152,18 @@
       "r": "Rook",
       "b": "Bishop",
       "n": "Knight"
+    },
+    "title": "Chess",
+    "white": "White",
+    "black": "Black",
+    "boardLabel": "Chess board",
+    "check": "Check!",
+    "reason": {
+      "checkmate": "Checkmate",
+      "stalemate": "Stalemate",
+      "insufficient": "Insufficient material",
+      "repetition": "Threefold repetition",
+      "fifty-move": "Fifty-move rule"
     }
   }
 }
