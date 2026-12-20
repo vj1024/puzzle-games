@@ -1,0 +1,108 @@
+import type { Level, MoveSource } from './types';
+
+/** Worker 的最小接口，便于测试时替换 */
+export interface WorkerLike {
+  postMessage(message: unknown): void;
+  onmessage: ((event: { data: unknown }) => void) | null;
+  onerror: ((event: unknown) => void) | null;
+  terminate(): void;
+}
+
+export const AI_CANCELLED = 'cancelled';
+export const AI_TIMEOUT = 'timeout';
+
+interface Request { id: number; position: unknown; level: Level }
+type Response = { id: number; move: unknown } | { id: number; error: string };
+
+interface Pending<M> {
+  id: number;
+  resolve: (move: M) => void;
+  reject: (error: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+/**
+ * 主线程侧的 AI 客户端：懒创建 worker，同一时间只保留一个请求，
+ * 用自增 id 丢弃被取消或被取代的请求的迟到响应。
+ */
+export class AIClient<P, M> implements MoveSource<P, M> {
+  private worker: WorkerLike | null = null;
+  private pending: Pending<M> | null = null;
+  private nextId = 1;
+
+  private createWorker: () => WorkerLike;
+  private timeoutMs: number;
+
+  constructor(createWorker: () => WorkerLike, timeoutMs = 30_000) {
+    this.createWorker = createWorker;
+    this.timeoutMs = timeoutMs;
+  }
+
+  request(position: P, level: Level): Promise<M> {
+    this.cancel();
+    const worker = this.ensureWorker();
+    const id = this.nextId++;
+    return new Promise<M>((resolve, reject) => {
+      const timer = setTimeout(() => this.settle(id, new Error(AI_TIMEOUT)), this.timeoutMs);
+      this.pending = { id, resolve, reject, timer };
+      worker.postMessage({ id, position, level } satisfies Request);
+    });
+  }
+
+  cancel(): void {
+    if (this.pending) this.settle(this.pending.id, new Error(AI_CANCELLED));
+  }
+
+  dispose(): void {
+    this.cancel();
+    this.worker?.terminate();
+    this.worker = null;
+  }
+
+  private ensureWorker(): WorkerLike {
+    if (this.worker) return this.worker;
+    const worker = this.createWorker();
+    worker.onmessage = ({ data }) => {
+      const res = data as Response;
+      if ('error' in res) this.settle(res.id, new Error(res.error));
+      else this.settle(res.id, null, res.move as M);
+    };
+    worker.onerror = () => {
+      // worker 崩了就丢掉，下次请求重建
+      worker.terminate();
+      if (this.worker === worker) this.worker = null;
+      if (this.pending) this.settle(this.pending.id, new Error('worker error'));
+    };
+    this.worker = worker;
+    return worker;
+  }
+
+  private settle(id: number, error: Error | null, move?: M): void {
+    const p = this.pending;
+    if (!p || p.id !== id) return; // 过期响应
+    this.pending = null;
+    clearTimeout(p.timer);
+    if (error) p.reject(error);
+    else p.resolve(move as M);
+  }
+}
+
+interface Scope {
+  onmessage: ((e: { data: unknown }) => void) | null;
+  postMessage(m: unknown): void;
+}
+
+/** worker 侧：处理 { id, position, level }，回 { id, move } 或 { id, error } */
+export function serveAI<P, M>(
+  compute: (position: P, level: Level) => M | Promise<M>,
+  scope: Scope = self as unknown as Scope,
+): void {
+  scope.onmessage = async ({ data }) => {
+    const { id, position, level } = data as Request;
+    try {
+      scope.postMessage({ id, move: await compute(position as P, level) });
+    } catch (e) {
+      scope.postMessage({ id, error: e instanceof Error ? e.message : String(e) });
+    }
+  };
+}
