@@ -22,6 +22,9 @@ export type GoEngine = MoveSource<GoPosition, GoMove> & { deadStones(p: GoPositi
 type Saved = GameConfig & { size: GoSize };
 const DEFAULT_CONFIG: Saved = { mode: 'pve', humanPlayer: 0, level: 2, size: 9 };
 
+/** 战绩按棋盘大小分开统计 */
+const goVariant = (p: GoPosition) => String(p.size);
+
 /** KataGo WASM 用了多线程，需要 SharedArrayBuffer */
 const isolated = () => window.crossOriginIsolated === true;
 
@@ -32,7 +35,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
   const createRef = useRef(createAi);
   const aiRef = useRef<GoEngine | null>(null);
   const getAi = useCallback(() => (aiRef.current ??= createRef.current()), []);
-  const game = useBoardGame<GoPosition, GoMove>({ game: 'go', rules: goRules, createAi: getAi });
+  const game = useBoardGame<GoPosition, GoMove>({ game: 'go', rules: goRules, createAi: getAi, variant: goVariant });
   const { getBoardGameStats } = useRecords();
   const [dismissed, setDismissed] = useState(false);
   // 判死子：双人模式手动请求的局面、失败的局面（人机模式的请求由 enteredScoring 推导）
@@ -101,7 +104,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
     return o.winner === null ? t('boardGame.draw') : t('boardGame.wins', { name: names[o.winner] });
   };
 
-  const stats = config?.mode === 'pve' ? getBoardGameStats('go', config.level) : null;
+  const stats = config?.mode === 'pve' && position ? getBoardGameStats('go', config.level, goVariant(position)) : null;
   const toMove = position ? position.moves.length % 2 : 0;
   const lastMove = position?.moves[position.moves.length - 1];
   const pveBlocked = saved.mode === 'pve' && !isolated();

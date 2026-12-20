@@ -22,6 +22,7 @@ export interface SudokuHistoryEntry {
 
 export interface BoardGameHistoryEntry {
   game: BoardGameId;
+  variant?: string;      // 同一棋类下分开统计的变体，如围棋的棋盘大小
   mode: Mode;
   level?: Level;         // 仅人机模式
   humanPlayer?: Player;  // 仅人机模式
@@ -40,7 +41,8 @@ interface Records {
   slidingPuzzle: Record<string, SlidingRecord | null>;
   sudoku: Record<string, SudokuRecord | null>;
   // 可选：旧数据没有这个字段
-  boardGames?: Partial<Record<BoardGameId, Partial<Record<Level, BoardGameStats>>>>;
+  // 键为 game，有变体时为 `${game}:${variant}`
+  boardGames?: Partial<Record<string, Partial<Record<Level, BoardGameStats>>>>;
 }
 
 interface RecordsContextType {
@@ -49,10 +51,11 @@ interface RecordsContextType {
   saveSlidingRecord: (size: number, time: number, steps: number) => boolean;
   saveSudokuRecord: (difficulty: string, time: number) => boolean;
   saveBoardGameResult: (entry: Omit<BoardGameHistoryEntry, 'completedAt'>) => void;
-  getBoardGameStats: (game: BoardGameId, level: Level) => BoardGameStats;
+  getBoardGameStats: (game: BoardGameId, level: Level, variant?: string) => BoardGameStats;
 }
 
 const EMPTY_STATS: BoardGameStats = { win: 0, loss: 0, draw: 0 };
+const statsKey = (game: BoardGameId, variant?: string) => (variant ? `${game}:${variant}` : game);
 
 const MAX_HISTORY = 1000;
 
@@ -96,21 +99,22 @@ export function RecordsProvider({ children }: { children: ReactNode }) {
 
   const saveBoardGameResult = useCallback((entry: Omit<BoardGameHistoryEntry, 'completedAt'>) => {
     pushHistory({ ...entry, completedAt: Date.now() });
-    const { game, mode, level, winner, humanPlayer } = entry;
+    const { game, variant, mode, level, winner, humanPlayer } = entry;
     if (mode !== 'pve' || !level) return; // 同屏对战只记历史
     const key: keyof BoardGameStats = winner === null ? 'draw' : winner === humanPlayer ? 'win' : 'loss';
     setRecords(prev => {
-      const byGame = prev.boardGames?.[game] ?? {};
+      const k = statsKey(game, variant);
+      const byGame = prev.boardGames?.[k] ?? {};
       const stats = byGame[level] ?? EMPTY_STATS;
       return {
         ...prev,
-        boardGames: { ...prev.boardGames, [game]: { ...byGame, [level]: { ...stats, [key]: stats[key] + 1 } } },
+        boardGames: { ...prev.boardGames, [k]: { ...byGame, [level]: { ...stats, [key]: stats[key] + 1 } } },
       };
     });
   }, [setRecords, pushHistory]);
 
   const getBoardGameStats = useCallback(
-    (game: BoardGameId, level: Level) => records.boardGames?.[game]?.[level] ?? EMPTY_STATS,
+    (game: BoardGameId, level: Level, variant?: string) => records.boardGames?.[statsKey(game, variant)]?.[level] ?? EMPTY_STATS,
     [records],
   );
 

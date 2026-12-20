@@ -131,6 +131,20 @@ describe('useBoardGame', () => {
     expect(history().filter(h => h.game === 'gomoku')[0]).toMatchObject({ moves: 3 });
   });
 
+  it('variant 由开局局面决定并记入战绩', () => {
+    const ai = new FakeAi();
+    const hook = renderHook(
+      () => ({
+        game: useBoardGame<P, number>({ game: 'gomoku', rules: fakeRules, createAi: () => ai, variant: p => `v${p.length}` }),
+        records: useRecords(),
+      }),
+      { wrapper: RecordsProvider },
+    );
+    act(() => hook.result.current.game.start(PVP, [100]));
+    for (const m of [1, 2, 3, 4]) act(() => { hook.result.current.game.move(m); });
+    expect(hook.result.current.records.history[0]).toMatchObject({ variant: 'v1' });
+  });
+
   it('终局只记一次战绩（同屏）', () => {
     const { g, play, start, history } = setup();
     start(PVP);

@@ -37,8 +37,10 @@ export function useBoardGame<P, M>(options: {
   game: BoardGameId;
   rules: Rules<P, M>;
   createAi: () => MoveSource<P, M>;
+  /** 战绩分开统计的变体（由开局局面决定），如围棋的棋盘大小 */
+  variant?: (initial: P) => string;
 }): BoardGame<P, M> {
-  const { game, rules } = options;
+  const { game, rules, variant } = options;
   const createAiRef = useRef(options.createAi);
   const aiRef = useRef<MoveSource<P, M> | null>(null);
   const { saveBoardGameResult } = useRecords();
@@ -94,6 +96,7 @@ export function useBoardGame<P, M>(options: {
     recordedRef.current = true;
     saveBoardGameResult({
       game,
+      ...(variant && positions.length ? { variant: variant(positions[0]) } : {}),
       mode: config.mode,
       ...(config.mode === 'pve' ? { level: config.level, humanPlayer: config.humanPlayer } : {}),
       winner: outcome.winner,
@@ -101,7 +104,7 @@ export function useBoardGame<P, M>(options: {
       moves: position !== null && rules.moveCount ? rules.moveCount(position) : positions.length - 1,
       time: Date.now() - startedAtRef.current,
     });
-  }, [outcome, config, game, positions.length, position, rules, saveBoardGameResult]);
+  }, [outcome, config, game, positions, position, rules, variant, saveBoardGameResult]);
 
   const start = useCallback((next: GameConfig, initial: P) => {
     setConfig(next);

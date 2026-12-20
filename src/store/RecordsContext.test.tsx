@@ -23,6 +23,16 @@ describe('棋类战绩', () => {
     expect(result.current.getBoardGameStats('gomoku', 2)).toEqual(zero);
   });
 
+  it('variant 不同的战绩分开统计（如围棋棋盘大小）', () => {
+    const { result } = setup();
+    act(() => result.current.saveBoardGameResult({ ...base, game: 'go', variant: '9', winner: 0 }));
+    act(() => result.current.saveBoardGameResult({ ...base, game: 'go', variant: '19', winner: 1 }));
+    expect(result.current.getBoardGameStats('go', 3, '9')).toEqual({ win: 1, loss: 0, draw: 0 });
+    expect(result.current.getBoardGameStats('go', 3, '19')).toEqual({ win: 0, loss: 1, draw: 0 });
+    expect(result.current.getBoardGameStats('go', 3, '13')).toEqual(zero);
+    expect(result.current.history[0]).toMatchObject({ game: 'go', variant: '19' });
+  });
+
   it('人执后手时 winner===humanPlayer 才算胜', () => {
     const { result } = setup();
     act(() => result.current.saveBoardGameResult({ ...base, humanPlayer: 1, winner: 1 }));
