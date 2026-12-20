@@ -8,6 +8,7 @@ import { GameControls } from '../board-common/GameControls';
 import { GameSetup } from '../board-common/GameSetup';
 import type { GameConfig, GameOutcome, MoveSource } from '../board-common/types';
 import { useBoardGame } from '../board-common/useBoardGame';
+import { useBoardZoom } from '../board-common/BoardZoom';
 import { FAIRY_LEVELS, FairyAI } from '../fairy/fairyAI';
 import { XiangqiBoard } from './XiangqiBoard';
 import { checkedKing, createXiangqi, xiangqiRules, type XiangqiPosition } from './engine';
@@ -22,6 +23,7 @@ const isolated = () => window.crossOriginIsolated === true;
 export function Xiangqi({ createAi = defaultAi }: { createAi?: () => MoveSource<XiangqiPosition, string> }) {
   const { t } = useTranslation();
   const [saved, setSaved] = useLocalStorage<GameConfig>('boardGameConfig:xiangqi', DEFAULT_CONFIG);
+  const zoom = useBoardZoom('xiangqi');
   const game = useBoardGame<XiangqiPosition, string>({ game: 'xiangqi', rules: xiangqiRules, createAi, saveKey: 'boardGameSave:xiangqi' });
   const { getBoardGameStats } = useRecords();
   const [dismissed, setDismissed] = useState(false);
@@ -49,7 +51,7 @@ export function Xiangqi({ createAi = defaultAi }: { createAi?: () => MoveSource<
   const orientation = config?.mode === 'pve' && config.humanPlayer === 1 ? 'black' : 'red';
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} style={zoom.style}>
       <h1 className={styles.title}>{t('xiangqi.title')}</h1>
 
       {!config || !position ? (
@@ -63,6 +65,7 @@ export function Xiangqi({ createAi = defaultAi }: { createAi?: () => MoveSource<
             {!outcome && <span className={styles.turn}>{t('boardGame.turn', { name: names[toMove] })}</span>}
             {!outcome && checkedKing(position) && <span className={styles.check}>{t('xiangqi.check')}</span>}
             {stats && <span>{t('boardGame.stats', { ...stats })}</span>}
+            {zoom.control}
           </div>
           <XiangqiBoard
             position={position}

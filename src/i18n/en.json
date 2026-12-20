@@ -92,6 +92,8 @@
     "thinking": "AI is thinking…",
     "aiError": "AI error",
     "timeout": "timed out",
+    "zoomIn": "Enlarge board",
+    "zoomOut": "Shrink board",
     "retry": "Retry",
     "draw": "Draw",
     "youWin": "You win",

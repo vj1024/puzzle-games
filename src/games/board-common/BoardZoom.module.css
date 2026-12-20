@@ -1,0 +1,11 @@
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+/* 与信息栏标签同高（26px） */
+.zoom .btn {
+  height: 26px;
+  padding: 0 10px;
+}

@@ -14,13 +14,18 @@
   color: var(--color-muted);
 }
 
+/* 底部按钮比通用小按钮大一档 */
+.controls button {
+  font-size: 0.875rem;
+}
+
 .error {
   color: var(--color-error);
 }
 
 .actions {
   display: flex;
-  gap: var(--space-sm);
+  gap: var(--space-lg);
   flex-wrap: wrap;
   justify-content: center;
 }

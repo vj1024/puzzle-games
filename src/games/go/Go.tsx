@@ -9,6 +9,7 @@ import { GameSetup, SetupOption } from '../board-common/GameSetup';
 import { GridBoard, type BoardFlash, type PointMark } from '../board-common/GridBoard';
 import type { GameConfig, GameOutcome, MoveSource } from '../board-common/types';
 import { useBoardGame } from '../board-common/useBoardGame';
+import { useBoardZoom } from '../board-common/BoardZoom';
 import { captureInfo, createGo, GO_SIZES, goRules, playError, type GoMove, type GoPosition, type GoSize, type PlayError } from './engine';
 import { GoAI } from './goAI';
 import { toGtp } from './katagoQuery';
@@ -57,6 +58,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
   const createRef = useRef(createAi);
   const aiRef = useRef<GoEngine | null>(null);
   const getAi = useCallback(() => (aiRef.current ??= createRef.current()), []);
+  const zoom = useBoardZoom('go');
   const game = useBoardGame<GoPosition, GoMove>({ game: 'go', rules: goRules, createAi: getAi, variant: goVariant, saveKey: 'boardGameSave:go', aiDelay: waitForCaptureFlash });
   const { getBoardGameStats } = useRecords();
   const [dismissed, setDismissed] = useState(false);
@@ -138,7 +140,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
   };
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} style={zoom.style}>
       <h1 className={styles.title}>{t('go.title')}</h1>
 
       {!config || !position ? (
@@ -168,6 +170,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
               <span className={styles.turn}>{t('go.passed', { name: names[1 - toMove] })}</span>
             )}
             {stats && <span>{t('boardGame.stats', { ...stats })}</span>}
+            {zoom.control}
           </div>
           <GridBoard
             size={position.size}
@@ -193,7 +196,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
             />
           ) : (
             !outcome && (
-              <Button size="small" variant="secondary" disabled={!game.isHumanTurn} onClick={() => game.move({ type: 'pass' })}>
+              <Button size="small" variant="secondary" className={styles.pass} disabled={!game.isHumanTurn} onClick={() => game.move({ type: 'pass' })}>
                 {t('go.pass')}
               </Button>
             )

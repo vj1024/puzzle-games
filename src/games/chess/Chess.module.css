@@ -13,11 +13,22 @@
 
 .info {
   display: flex;
+  align-items: center;
   gap: var(--space-md);
   flex-wrap: wrap;
   justify-content: center;
   font: var(--text-caption);
   color: var(--color-muted);
+}
+
+/* 每项信息一个浅底标签，便于断句；高度与缩放按钮一致 */
+.info > span {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-card);
 }
 
 .turn {

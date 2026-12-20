@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '../../i18n';
 import { GameSetup } from './GameSetup';
 import { GameControls } from './GameControls';
+import { useBoardZoom } from './BoardZoom';
 import type { GameConfig } from './types';
 
 const PVP: GameConfig = { mode: 'pvp', humanPlayer: 0, level: 3 };
@@ -79,5 +80,44 @@ describe('GameControls', () => {
   it('不能悔棋时按钮禁用', () => {
     render(<GameControls {...controls} canUndo={false} />);
     expect((screen.getByRole('button', { name: '悔棋' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('棋盘缩放', () => {
+  function Page() {
+    const zoom = useBoardZoom('test');
+    return <div data-testid="page" style={zoom.style}>{zoom.control}</div>;
+  }
+  const scale = () => screen.getByTestId('page').style.getPropertyValue('--board-scale');
+
+  it('每次 ±10%，范围 60%~160%，记在本地按棋类区分', () => {
+    localStorage.clear();
+    const { unmount } = render(<Page />);
+    expect(scale()).toBe('1');
+    const bigger = screen.getByRole('button', { name: '放大棋盘' });
+    const smaller = screen.getByRole('button', { name: '缩小棋盘' });
+    fireEvent.click(bigger);
+    expect(screen.getByText('110%')).toBeTruthy();
+    expect(scale()).toBe('1.1');
+    for (let i = 0; i < 10; i++) fireEvent.click(bigger);
+    expect(scale()).toBe('1.6');
+    expect((bigger as HTMLButtonElement).disabled).toBe(true);
+    for (let i = 0; i < 20; i++) fireEvent.click(smaller);
+    expect(scale()).toBe('0.6');
+    expect((smaller as HTMLButtonElement).disabled).toBe(true);
+    unmount();
+    render(<Page />);
+    expect(scale()).toBe('0.6');
+    expect(localStorage.getItem('boardZoom:test')).toBe('0.6');
+  });
+
+  it('存储里的值坏了或越界就用 100%', () => {
+    localStorage.setItem('boardZoom:test', '"abc"');
+    const { unmount } = render(<Page />);
+    expect(scale()).toBe('1');
+    unmount();
+    localStorage.setItem('boardZoom:test', '9');
+    render(<Page />);
+    expect(scale()).toBe('1');
   });
 });

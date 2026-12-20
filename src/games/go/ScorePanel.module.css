@@ -21,7 +21,12 @@
 
 .actions {
   display: flex;
-  gap: var(--space-sm);
+  gap: var(--space-lg);
   flex-wrap: wrap;
   justify-content: center;
+}
+
+/* 与对局控制按钮同字号 */
+.actions button {
+  font-size: 0.875rem;
 }

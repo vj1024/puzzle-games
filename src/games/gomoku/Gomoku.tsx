@@ -9,6 +9,7 @@ import { GameControls } from '../board-common/GameControls';
 import { GameSetup, SetupOption } from '../board-common/GameSetup';
 import type { GameConfig, GameOutcome } from '../board-common/types';
 import { useBoardGame } from '../board-common/useBoardGame';
+import { useBoardZoom } from '../board-common/BoardZoom';
 import { GomokuBoard } from './Board';
 import { createGomoku, gomokuRules, type GomokuPosition, type GomokuRule } from './engine';
 import styles from './Gomoku.module.css';
@@ -23,6 +24,7 @@ const createAi = () => new AIClient<GomokuPosition, number>(
 export function Gomoku() {
   const { t } = useTranslation();
   const [saved, setSaved] = useLocalStorage<Saved>('boardGameConfig:gomoku', DEFAULT_CONFIG);
+  const zoom = useBoardZoom('gomoku');
   const game = useBoardGame<GomokuPosition, number>({ game: 'gomoku', rules: gomokuRules, createAi, saveKey: 'boardGameSave:gomoku' });
   const { getBoardGameStats } = useRecords();
   const [dismissed, setDismissed] = useState(false);
@@ -46,7 +48,7 @@ export function Gomoku() {
   const stats = config?.mode === 'pve' ? getBoardGameStats('gomoku', config.level) : null;
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} style={zoom.style}>
       <h1 className={styles.title}>{t('gomoku.title')}</h1>
 
       {!config || !position ? (
@@ -68,6 +70,7 @@ export function Gomoku() {
             {config.mode === 'pve' && <span>{t(`boardGame.level${config.level}`)}</span>}
             {!outcome && <span className={styles.turn}>{t('boardGame.turn', { name: names[position.moves.length % 2] })}</span>}
             {stats && <span>{t('boardGame.stats', { ...stats })}</span>}
+            {zoom.control}
           </div>
           <GomokuBoard position={position} onPlay={game.move} disabled={!game.isHumanTurn} />
           <GameControls

@@ -1,5 +1,5 @@
 .wrap {
-  width: min(560px, 100vw - 32px);
+  width: min(560px * var(--board-scale, 1), 100vw - 32px);
 }
 
 .board {

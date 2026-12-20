@@ -8,6 +8,7 @@ import { GameControls } from '../board-common/GameControls';
 import { GameSetup } from '../board-common/GameSetup';
 import type { GameConfig, GameOutcome, MoveSource } from '../board-common/types';
 import { useBoardGame } from '../board-common/useBoardGame';
+import { useBoardZoom } from '../board-common/BoardZoom';
 import { FAIRY_LEVELS, FairyAI } from '../fairy/fairyAI';
 import { ChessBoard } from './ChessBoard';
 import { checkedKing, chessRules, createChess, sanOf, type ChessPosition } from './engine';
@@ -22,6 +23,7 @@ const isolated = () => window.crossOriginIsolated === true;
 export function Chess({ createAi = defaultAi }: { createAi?: () => MoveSource<ChessPosition, string> }) {
   const { t } = useTranslation();
   const [saved, setSaved] = useLocalStorage<GameConfig>('boardGameConfig:chess', DEFAULT_CONFIG);
+  const zoom = useBoardZoom('chess');
   const game = useBoardGame<ChessPosition, string>({ game: 'chess', rules: chessRules, createAi, saveKey: 'boardGameSave:chess' });
   const { getBoardGameStats } = useRecords();
   const [dismissed, setDismissed] = useState(false);
@@ -49,7 +51,7 @@ export function Chess({ createAi = defaultAi }: { createAi?: () => MoveSource<Ch
   const orientation = config?.mode === 'pve' && config.humanPlayer === 1 ? 'black' : 'white';
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} style={zoom.style}>
       <h1 className={styles.title}>{t('chess.title')}</h1>
 
       {!config || !position ? (
@@ -63,6 +65,7 @@ export function Chess({ createAi = defaultAi }: { createAi?: () => MoveSource<Ch
             {!outcome && <span className={styles.turn}>{t('boardGame.turn', { name: names[toMove] })}</span>}
             {!outcome && checkedKing(position) && <span className={styles.check}>{t('chess.check')}</span>}
             {stats && <span>{t('boardGame.stats', { ...stats })}</span>}
+            {zoom.control}
           </div>
           <ChessBoard
             position={position}
