@@ -1,0 +1,71 @@
+// 包装 Emscripten 编出来的 KataGo analysis 引擎：逐行 JSON 收发。worker 与 Node 测试共用。
+import type { KataGoQuery, KataGoResponse } from './katagoQuery';
+
+interface EmscriptenModule {
+  FS: { writeFile(path: string, data: Uint8Array | string): void };
+  ccall(fn: string, result: null, types: string[], args: string[]): void;
+}
+
+export type EmscriptenFactory = (options: {
+  arguments: string[];
+  preRun: ((m: EmscriptenModule) => void)[];
+  print: (line: string) => void;
+  printErr: (line: string) => void;
+  onAbort?: (reason: unknown) => void;
+}) => Promise<EmscriptenModule>;
+
+export interface KataGoSession {
+  analyze(q: KataGoQuery): Promise<KataGoResponse>;
+  /** 让该 id 的搜索立即结束（结束后仍会返回当时的结果） */
+  terminate(id: string): void;
+}
+
+/** model 为 .bin.gz 原样字节（KataGo 自己解压） */
+export async function startSession(factory: EmscriptenFactory, model: Uint8Array, threads = 2): Promise<KataGoSession> {
+  const config = [
+    'logToStderr = true',
+    'reportAnalysisWinratesAs = BLACK',
+    `numSearchThreads = ${threads}`,
+    `nnMaxBatchSize = ${threads}`,
+    'numAnalysisThreads = 1',
+    'nnCacheSizePowerOfTwo = 16',
+  ].join('\n') + '\n';
+  const waiters = new Map<string, { resolve(r: KataGoResponse): void; reject(e: Error): void }>();
+  let lastError = '';
+
+  const failAll = (reason: string) => {
+    for (const w of waiters.values()) w.reject(new Error(reason));
+    waiters.clear();
+  };
+
+  const mod = await factory({
+    arguments: ['analysis', '-config', '/engine.cfg', '-model', '/model.bin.gz'],
+    preRun: [m => {
+      m.FS.writeFile('/engine.cfg', config);
+      m.FS.writeFile('/model.bin.gz', model);
+    }],
+    print: line => {
+      if (!line.startsWith('{')) return;
+      const res = JSON.parse(line) as KataGoResponse;
+      if (res.isDuringSearch) return;
+      const w = waiters.get(res.id);
+      if (!w) return; // 例如 terminate 动作本身的回执
+      waiters.delete(res.id);
+      if (res.error) w.reject(new Error(res.error));
+      else w.resolve(res);
+    },
+    printErr: line => {
+      if (/error|exception|failed/i.test(line)) lastError = line.slice(0, 300);
+    },
+    onAbort: reason => failAll(lastError || `KataGo aborted: ${String(reason)}`),
+  });
+
+  const send = (obj: object) => mod.ccall('katago_input', null, ['string'], [JSON.stringify(obj)]);
+  return {
+    analyze: q => new Promise((resolve, reject) => {
+      waiters.set(q.id, { resolve, reject });
+      send(q);
+    }),
+    terminate: id => send({ id: `terminate-${id}`, action: 'terminate', terminateId: id }),
+  };
+}
