@@ -125,6 +125,23 @@ describe('中国象棋规则', () => {
     expect(xiangqiRules.outcome(playAll(start, [...cycle, ...cycle]))).toEqual({ winner: null, reason: 'repetition' });
   });
 
+  it('先闲着重复、再长将：按最近一轮循环判长将方负', () => {
+    const start = fromBoard(['...k.....', 'R...a....', '.........', '.........', '.........',
+      '.........', '.........', '.........', '.........', '....K....'], 0);
+    const idle = ['e1e2', 'e9f10', 'e2e1', 'f10e9'];
+    const perpetual = ['a9a10', 'd10d9', 'a10a9', 'd9d10'];
+    expect(xiangqiRules.outcome(playAll(start, [...idle, ...perpetual]))).toEqual({ winner: 1, reason: 'perpetual-check' });
+  });
+
+  it('循环里只有部分着法是将军：三次重复判和', () => {
+    const start = fromBoard(['...k.a...', 'R........', '.........', '.........', '.........',
+      '.........', '.........', '.........', '.........', '....K....'], 0);
+    const cycle = ['a9a8', 'd10d9', 'a8a9', 'd9d10']; // 红方一步不将、一步将军
+    const end = playAll(start, [...cycle, ...cycle]);
+    expect(end.checks.filter((_, i) => i % 2 === 0)).toEqual([false, true, false, true]);
+    expect(xiangqiRules.outcome(end)).toEqual({ winner: null, reason: 'repetition' });
+  });
+
   it('60 回合（120 步）无吃子判和；吃子后计数清零', () => {
     const rows = ['.....k...', '.........', '.........', '.........', '.........',
       '.........', '.........', '.........', '.........', 'R..K.....'];

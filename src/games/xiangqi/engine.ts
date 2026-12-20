@@ -172,8 +172,8 @@ export const xiangqiRules: Rules<XiangqiPosition, string> = {
     }
     const key = p.keys[p.keys.length - 1];
     if (p.keys.filter(k => k === key).length >= 3) {
-      // 循环（从该局面首次出现起）里恰有一方每步都将军：长将方判负
-      const first = p.keys.indexOf(key);
+      // 最近一轮循环（该局面上一次出现以来）里恰有一方每步都将军：长将方判负（与 Fairy-Stockfish 口径一致）
+      const first = p.keys.lastIndexOf(key, p.keys.length - 2);
       const n = p.moves.length;
       const allCheck = [true, true];
       for (let j = first; j < n; j++) {

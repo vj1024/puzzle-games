@@ -43,4 +43,4 @@
 | musl libc | 随 Emscripten 4.0.21 | MIT | https://musl.libc.org |
 | Emscripten 运行时 | 4.0.21 | MIT / University of Illinois NCSA | https://github.com/emscripten-core/emscripten |
 
-本项目对引擎的改动：`src/emscripten/utils.h` 换成 `scripts/fairy-stockfish-utils.h`（输入改为线程安全队列），删除 `src/Makefile` 中新版 clang 不支持的 `-fexperimental-new-pass-manager`；编译时不带 NNUE 网络。
+本项目对引擎的改动：`src/emscripten/utils.h` 换成 `scripts/fairy-stockfish-utils.h`（输入改为线程安全队列），删除 `src/Makefile` 中新版 clang 不支持的 `-fexperimental-new-pass-manager`，`src/variant.cpp` 中象棋变体去掉长捉裁定、改为 60 回合无吃子判和（与本项目规则一致）；编译时不带 NNUE 网络。

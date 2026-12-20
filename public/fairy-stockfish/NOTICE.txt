@@ -1,7 +1,7 @@
 Third-party components in fairy-stockfish.js / fairy-stockfish.wasm
 
 Source: https://github.com/fairy-stockfish/fairy-stockfish.wasm at 718ebc6801702408f6650598cc52bcf87946696c
-puzzle-games changes: src/emscripten/utils.h replaced by scripts/fairy-stockfish-utils.h; build flags in scripts/build-fairy-stockfish-wasm.py.
+puzzle-games changes: src/emscripten/utils.h replaced by scripts/fairy-stockfish-utils.h; xiangqi variant without the chasing rule and with a 60-move rule (src/variant.cpp); build flags in scripts/build-fairy-stockfish-wasm.py.
 
 ========================================================================
 Fairy-Stockfish 718ebc6801702408f6650598cc52bcf87946696c (GPL-3.0)

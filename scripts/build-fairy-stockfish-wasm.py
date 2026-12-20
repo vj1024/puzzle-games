@@ -1,6 +1,7 @@
 # 从源码编译 Fairy-Stockfish（fairy-stockfish/fairy-stockfish.wasm 分支）为单引擎 WASM，输出到 public/fairy-stockfish/。
 # 补丁：src/emscripten/utils.h 换成 scripts/fairy-stockfish-utils.h（线程安全输入队列，取代 ASYNCIFY），
-#       删掉 src/Makefile 中新版 clang 不认识的 -fexperimental-new-pass-manager。
+#       删掉 src/Makefile 中新版 clang 不认识的 -fexperimental-new-pass-manager，
+#       xiangqi 变体改成本项目的规则口径：不做长捉裁定、60 回合无吃子判和（引擎原为亚洲规则长捉、50 回合）。
 # 不带 NNUE：官方网络 47.7 MB，不适合网页。
 # 用法：npm run build:fairy（等价于 source .external/emsdk/emsdk_env.sh && python3 scripts/build-fairy-stockfish-wasm.py）
 import hashlib
@@ -33,6 +34,12 @@ text = makefile.read_text()
 if ' -fexperimental-new-pass-manager' not in text:
     raise SystemExit('Makefile 补丁位置变了，请检查')
 makefile.write_text(text.replace(' -fexperimental-new-pass-manager', ''))
+variant = src / 'variant.cpp'
+text = variant.read_text()
+xiangqi_rule = '        v->chasingRule = AXF_CHASING;\n        return v;\n    }\n    // Manchu'
+if text.count(xiangqi_rule) != 1:
+    raise SystemExit('variant.cpp 补丁位置变了，请检查')
+variant.write_text(text.replace(xiangqi_rule, '        v->nMoveRule = 60;\n        return v;\n    }\n    // Manchu'))
 
 os.environ.setdefault('SOURCE_DATE_EPOCH', '1700000000')
 ldflags = ' '.join([
@@ -62,6 +69,7 @@ with open(out / 'NOTICE.txt', 'w') as f:
     f.write('Third-party components in fairy-stockfish.js / fairy-stockfish.wasm\n\n'
             'Source: https://github.com/fairy-stockfish/fairy-stockfish.wasm at ' + REVISION + '\n'
             'puzzle-games changes: src/emscripten/utils.h replaced by scripts/fairy-stockfish-utils.h; '
+            'xiangqi variant without the chasing rule and with a 60-move rule (src/variant.cpp); '
             'build flags in scripts/build-fairy-stockfish-wasm.py.\n\n')
     for name, path in notices:
         if not path.is_file():
