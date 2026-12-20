@@ -16,8 +16,9 @@ const SEARCH: Partial<Record<Level, { visits: number; maxTime: number }>> = {
   4: { visits: 50, maxTime: 2 },
   5: { visits: 300, maxTime: 5 },
 };
-/** 点目：取 50 次访问的 ownership */
+/** 点目：取 50 次访问的 ownership，最多 3 秒（所有查询都要有时间上限，见 goAI 的就绪超时） */
 const OWNERSHIP_VISITS = 50;
+const OWNERSHIP_MAX_TIME = 3;
 /** 块的 ownership 均值（黑方视角）越过该阈值即判死 */
 const DEAD_THRESHOLD = 0.5;
 
@@ -73,7 +74,7 @@ export function moveQuery(id: string, p: GoPosition, level: Level): KataGoQuery 
 }
 
 export function ownershipQuery(id: string, p: GoPosition): KataGoQuery {
-  return { ...baseQuery(id, p), maxVisits: OWNERSHIP_VISITS, includeOwnership: true };
+  return { ...baseQuery(id, p), maxVisits: OWNERSHIP_VISITS, includeOwnership: true, overrideSettings: { maxTime: OWNERSHIP_MAX_TIME } };
 }
 
 /** 从 top 里按 p^(1/temperature) 加权抽一个放到最前，其余按原顺序作为后备 */

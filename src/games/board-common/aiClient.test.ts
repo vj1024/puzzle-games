@@ -188,6 +188,56 @@ describe('AIClient 保活', () => {
   });
 });
 
+describe('AIClient 就绪超时与超时重试', () => {
+  it('worker 答过一次后改用 readyTimeoutMs；换了新 worker 恢复首次加载的长超时', async () => {
+    vi.useFakeTimers();
+    const { client, workers } = setup({ cancelByMessage: true, timeoutMs: 30_000, readyTimeoutMs: 6000 });
+    const p1 = client.request('a', 1);
+    vi.advanceTimersByTime(20_000); // 首次加载慢也不超时
+    workers[0].reply({ id: workers[0].lastId(), move: 1 });
+    await expect(p1).resolves.toBe(1);
+    const p2 = client.request('b', 1);
+    vi.advanceTimersByTime(6000);
+    await expect(p2).rejects.toThrow(AI_TIMEOUT);
+    const p3 = client.request('c', 1); // 超时后换了新 worker，又是首次加载
+    vi.advanceTimersByTime(6000);
+    workers[1].reply({ id: workers[1].lastId(), move: 3 });
+    await expect(p3).resolves.toBe(3);
+  });
+
+  it('retryOnTimeout：超时后丢掉 worker，用新 worker 重发同一请求', async () => {
+    vi.useFakeTimers();
+    const { client, workers } = setup({ cancelByMessage: true, timeoutMs: 1000, retryOnTimeout: true });
+    const p = client.request('a', 2);
+    vi.advanceTimersByTime(1000);
+    expect(workers[0].terminated).toBe(1);
+    expect(workers[1].posted[0]).toMatchObject({ position: 'a', level: 2 });
+    workers[0].reply({ id: workers[0].posted[0].id, move: 7 }); // 旧 worker 的迟到结果不算
+    workers[1].reply({ id: workers[1].lastId(), move: 8 });
+    await expect(p).resolves.toBe(8);
+  });
+
+  it('retryOnTimeout 只重试一次，再超时就报错', async () => {
+    vi.useFakeTimers();
+    const { client, workers } = setup({ cancelByMessage: true, timeoutMs: 1000, retryOnTimeout: true });
+    const p = client.request('a', 1);
+    const check = expect(p).rejects.toThrow(AI_TIMEOUT);
+    vi.advanceTimersByTime(2000);
+    await check;
+    expect(workers).toHaveLength(2);
+  });
+
+  it('重试中 cancel 照常取消', async () => {
+    vi.useFakeTimers();
+    const { client, workers } = setup({ cancelByMessage: true, timeoutMs: 1000, retryOnTimeout: true });
+    const p = client.request('a', 1);
+    vi.advanceTimersByTime(1000);
+    client.cancel();
+    await expect(p).rejects.toThrow(AI_CANCELLED);
+    expect(workers[1].posted[1]).toEqual({ id: workers[1].posted[0].id, cancel: true });
+  });
+});
+
 describe('serveAI', () => {
   it('serveAI 回传结果与错误', async () => {
     const out: unknown[] = [];

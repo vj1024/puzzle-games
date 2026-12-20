@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button/Button';
 import styles from './GameControls.module.css';
+import { AI_TIMEOUT } from './aiClient';
 
 /** 对局操作栏：悔棋、认输、新对局，以及 AI 状态 */
 export function GameControls({ canUndo, onUndo, onResign, resignDisabled, onRestart, aiThinking, aiError, onRetry }: {
@@ -20,7 +21,8 @@ export function GameControls({ canUndo, onUndo, onResign, resignDisabled, onRest
         {aiThinking && t('boardGame.thinking')}
         {aiError && (
           <>
-            <span className={styles.error}>{t('boardGame.aiError')}</span>
+            {/* 带上原因，便于用户反馈 */}
+            <span className={styles.error}>{`${t('boardGame.aiError')}：${aiError === AI_TIMEOUT ? t('boardGame.timeout') : aiError}`}</span>
             <Button size="small" variant="secondary" onClick={onRetry}>{t('boardGame.retry')}</Button>
           </>
         )}

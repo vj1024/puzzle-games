@@ -99,7 +99,7 @@ describe('中国象棋页面', () => {
     fireEvent.click(screen.getByRole('button', { name: '开始对局' }));
     move('h3e3');
     await act(async () => {});
-    expect(screen.getByText('AI 出错')).toBeTruthy();
+    expect(screen.getByText('AI 出错：illegal')).toBeTruthy();
   });
 
   it('离开页面后回来继续上局', () => {

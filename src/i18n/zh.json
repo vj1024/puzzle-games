@@ -91,6 +91,7 @@
     "newGame": "新对局",
     "thinking": "AI 思考中…",
     "aiError": "AI 出错",
+    "timeout": "超时",
     "retry": "重试",
     "draw": "和棋",
     "youWin": "你赢了",

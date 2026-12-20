@@ -68,6 +68,12 @@ describe('GameControls', () => {
     render(<GameControls {...controls} aiError="boom" onRetry={onRetry} />);
     fireEvent.click(screen.getByRole('button', { name: '重试' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('AI 出错：boom')).toBeTruthy();
+  });
+
+  it('超时显示为中文原因', () => {
+    render(<GameControls {...controls} aiError="timeout" />);
+    expect(screen.getByText('AI 出错：超时')).toBeTruthy();
   });
 
   it('不能悔棋时按钮禁用', () => {

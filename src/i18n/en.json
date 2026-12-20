@@ -91,6 +91,7 @@
     "newGame": "New game",
     "thinking": "AI is thinking…",
     "aiError": "AI error",
+    "timeout": "timed out",
     "retry": "Retry",
     "draw": "Draw",
     "youWin": "You win",

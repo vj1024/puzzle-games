@@ -30,7 +30,8 @@ describe('KataGo 查询', () => {
     expect(moveQuery('a', p, 1).includePolicy).toBe(true);
     expect(moveQuery('a', p, 4)).toMatchObject({ maxVisits: 50, overrideSettings: { maxTime: 2 } });
     expect(moveQuery('a', p, 5)).toMatchObject({ maxVisits: 300, overrideSettings: { maxTime: 5 } });
-    expect(ownershipQuery('b', p)).toMatchObject({ id: 'b', maxVisits: 50, includeOwnership: true });
+    // 所有查询都有时间上限，引擎就绪后的短超时才站得住
+    expect(ownershipQuery('b', p)).toMatchObject({ id: 'b', maxVisits: 50, includeOwnership: true, overrideSettings: { maxTime: 3 } });
   });
 
   it('pickMove 3 档取策略最大', () => {
