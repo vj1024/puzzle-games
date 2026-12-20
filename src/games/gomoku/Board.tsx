@@ -33,6 +33,17 @@ export function GomokuBoard({ position, onPlay, disabled }: {
         aria-label={t('gomoku.boardLabel', { moves: moves.length, name: names[moves.length % 2] })}
         onClick={handleClick}
       >
+        <defs>
+          {/* 光源在左上：焦点偏左上的径向渐变做出球面高光 */}
+          <radialGradient id="gomoku-black" cx="0.5" cy="0.5" r="0.5" fx="0.35" fy="0.3">
+            <stop offset="0" className={styles.blackLight} />
+            <stop offset="1" className={styles.blackDark} />
+          </radialGradient>
+          <radialGradient id="gomoku-white" cx="0.5" cy="0.5" r="0.5" fx="0.35" fy="0.3">
+            <stop offset="0" className={styles.whiteLight} />
+            <stop offset="1" className={styles.whiteDark} />
+          </radialGradient>
+        </defs>
         <rect width={N} height={N} className={styles.wood} />
         {Array.from({ length: N }, (_, i) => (
           <g key={i} className={styles.line}>
@@ -48,7 +59,8 @@ export function GomokuBoard({ position, onPlay, disabled }: {
             cx={(i % N) + 0.5}
             cy={Math.floor(i / N) + 0.5}
             r={0.44}
-            className={s === 1 ? styles.black : styles.white}
+            fill={s === 1 ? 'url(#gomoku-black)' : 'url(#gomoku-white)'}
+            className={s === 1 ? undefined : styles.white}
           />
         ))}
         {last !== undefined && (

@@ -28,14 +28,25 @@
   fill: var(--color-ink);
 }
 
-.black {
-  fill: var(--color-ink);
+.blackLight {
+  stop-color: var(--color-muted);
+}
+
+.blackDark {
+  stop-color: var(--color-ink);
+}
+
+.whiteLight {
+  stop-color: var(--color-on-primary);
+}
+
+.whiteDark {
+  stop-color: var(--color-surface-cream-strong);
 }
 
 .white {
-  fill: var(--color-canvas);
-  stroke: var(--color-muted);
-  stroke-width: 0.03;
+  stroke: var(--color-muted-soft);
+  stroke-width: 0.02;
 }
 
 .lastMove {
