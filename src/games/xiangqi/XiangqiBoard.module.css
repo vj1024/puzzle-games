@@ -1,0 +1,107 @@
+.wrap {
+  width: min(504px, 100vw - 32px);
+}
+
+.board {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 10;
+  border-radius: var(--radius-md);
+  user-select: none;
+  touch-action: manipulation; /* 快速连点不触发双击缩放 */
+}
+
+.active {
+  cursor: pointer;
+}
+
+.wood {
+  fill: var(--color-accent-amber);
+}
+
+.line line {
+  stroke: var(--color-ink);
+  stroke-width: 0.03;
+}
+
+.river {
+  font-size: 0.42px;
+  fill: var(--color-body);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.disc {
+  fill: var(--color-surface-card);
+  stroke-width: 0.04;
+}
+
+.inner {
+  fill: none;
+  stroke-width: 0.02;
+}
+
+.glyph {
+  font-size: 0.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.red .disc,
+.red .inner {
+  stroke: var(--color-error);
+}
+
+.red .glyph {
+  fill: var(--color-error);
+}
+
+.black .disc,
+.black .inner {
+  stroke: var(--color-ink);
+}
+
+.black .glyph {
+  fill: var(--color-ink);
+}
+
+.last,
+.selected,
+.check {
+  fill: none;
+  stroke-width: 0.07;
+}
+
+.last {
+  stroke: var(--color-warning);
+}
+
+.selected {
+  stroke: var(--color-accent-teal);
+}
+
+.check {
+  stroke: var(--color-error);
+  stroke-width: 0.1;
+}
+
+.target {
+  fill: var(--color-ink);
+  opacity: 0.35;
+}
+
+.captureTarget {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 0.08;
+  opacity: 0.35;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

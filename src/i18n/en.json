@@ -165,5 +165,8 @@
       "repetition": "Threefold repetition",
       "fifty-move": "Fifty-move rule"
     }
+  },
+  "xiangqi": {
+    "river": "River"
   }
 }

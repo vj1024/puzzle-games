@@ -165,5 +165,8 @@
       "repetition": "三次重复",
       "fifty-move": "50 回合规则"
     }
+  },
+  "xiangqi": {
+    "river": "楚河　　　汉界"
   }
 }
