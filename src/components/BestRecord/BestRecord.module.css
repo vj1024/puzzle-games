@@ -1,0 +1,18 @@
+.record {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--text-body-sm);
+  color: var(--color-muted);
+}
+
+.value {
+  font: var(--text-title-sm);
+  color: var(--color-ink);
+}
+
+.empty {
+  font: var(--text-body-sm);
+  color: var(--color-muted-soft);
+  font-style: italic;
+}

@@ -1,0 +1,17 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  background: var(--color-surface-card);
+  border-radius: inherit;
+}
+
+.label {
+  font: var(--text-title-md);
+  color: var(--color-body);
+}

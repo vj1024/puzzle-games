@@ -1,0 +1,6 @@
+.timer {
+  font: var(--text-title-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  letter-spacing: 0.02em;
+}

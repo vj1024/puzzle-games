@@ -1,0 +1,58 @@
+{
+  "app": {
+    "title": "益智游戏",
+    "home": "首页"
+  },
+  "home": {
+    "title": "益智游戏合集",
+    "subtitle": "动动脑，放松一下",
+    "slidingPuzzle": {
+      "name": "数字华容道",
+      "desc": "滑动数字方块，按顺序排列"
+    },
+    "sudoku": {
+      "name": "数独",
+      "desc": "经典 9×9 数字逻辑谜题"
+    }
+  },
+  "common": {
+    "start": "开始游戏",
+    "restart": "重新开始",
+    "pause": "暂停",
+    "resume": "继续",
+    "paused": "已暂停",
+    "time": "时间",
+    "steps": "步数",
+    "bestRecord": "最佳记录",
+    "noRecord": "暂无记录",
+    "difficulty": "难度",
+    "completed": "恭喜完成！",
+    "newRecord": "新纪录！",
+    "undo": "撤销",
+    "redo": "重做",
+    "notes": "笔记",
+    "notesOn": "笔记开",
+    "notesOff": "笔记关",
+    "check": "检查",
+    "erase": "擦除",
+    "hint": "提示",
+    "seconds": "秒",
+    "back": "返回"
+  },
+  "slidingPuzzle": {
+    "title": "数字华容道",
+    "shuffling": "打乱中...",
+    "size": "{{size}}×{{size}}"
+  },
+  "sudoku": {
+    "title": "数独",
+    "easy": "简单",
+    "medium": "中等",
+    "hard": "困难"
+  },
+  "history": {
+    "title": "历史记录",
+    "empty": "暂无完成记录",
+    "steps": "步"
+  }
+}

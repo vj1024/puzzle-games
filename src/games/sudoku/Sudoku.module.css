@@ -1,0 +1,225 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-lg);
+  padding-bottom: var(--space-xxl);
+}
+
+.title {
+  font: var(--text-display-sm);
+  text-align: center;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.diffSelector {
+  display: flex;
+  gap: var(--space-xxs);
+}
+
+.diffBtn {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font: var(--text-caption);
+  background: var(--color-canvas);
+  color: var(--color-muted);
+  border: 1px solid var(--color-hairline);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.diffBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.diffBtnActive {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+
+.diffBtnActive:hover {
+  background: var(--color-primary-active);
+  color: var(--color-on-primary);
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  font: var(--text-body-md);
+  color: var(--color-muted);
+}
+
+.gameArea {
+  display: flex;
+  gap: var(--space-lg);
+  align-items: flex-start;
+}
+
+.board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  width: min(460px, calc(100vw - 48px));
+  aspect-ratio: 1;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: var(--text-title-md);
+  background: var(--color-canvas);
+  border: 0.5px solid var(--color-hairline);
+  cursor: pointer;
+  position: relative;
+  aspect-ratio: 1;
+  transition: background-color 0.1s;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 3x3 box borders */
+.cellBorderRight {
+  border-right: 2px solid var(--color-ink);
+}
+
+.cellBorderBottom {
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.cell:hover {
+  background: var(--color-surface-soft);
+}
+
+.cellSelected {
+  background: var(--color-surface-card) !important;
+}
+
+.cellGiven {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.cellUser {
+  color: var(--color-primary);
+}
+
+.cellError {
+  color: var(--color-error);
+  background: rgba(198, 69, 69, 0.08);
+}
+
+.cellWrong {
+  color: var(--color-error);
+  background: rgba(198, 69, 69, 0.15);
+  outline: 2px solid var(--color-error);
+  outline-offset: -2px;
+}
+
+.cellHighlight {
+  background: var(--color-surface-soft);
+}
+
+.cellSameNumber {
+  background: var(--color-surface-card);
+}
+
+.notesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: 1px;
+}
+
+.noteNum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.55rem;
+  color: var(--color-muted);
+  line-height: 1;
+}
+
+.sidePanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.actionBtn {
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  font: var(--text-caption);
+  background: var(--color-canvas);
+  color: var(--color-muted);
+  border: 1px solid var(--color-hairline);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.actionBtn:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.actionBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.actionBtnActive {
+  background: var(--color-surface-cream-strong);
+  color: var(--color-ink);
+  border-color: var(--color-primary);
+}
+
+.mobilePad {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .gameArea {
+    flex-direction: column;
+    align-items: center;
+  }
+  .sidePanel {
+    display: none;
+  }
+  .mobilePad {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    align-items: center;
+    width: 100%;
+    max-width: 460px;
+  }
+  .mobileActions {
+    display: flex;
+    gap: var(--space-xs);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}

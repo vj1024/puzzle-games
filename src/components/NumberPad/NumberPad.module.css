@@ -1,0 +1,102 @@
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-sm);
+  width: 200px;
+}
+
+.numBtn {
+  aspect-ratio: 1;
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-card);
+  color: var(--color-ink);
+  font: var(--text-title-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  border: none;
+}
+
+.numBtn:hover:not(:disabled) {
+  background: var(--color-surface-cream-strong);
+}
+
+.numBtn:active:not(:disabled) {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.numBtn:disabled {
+  opacity: 0.3;
+}
+
+.numBtn.active {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.actionBtn {
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--color-canvas);
+  color: var(--color-muted);
+  font: var(--text-caption);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 1px solid var(--color-hairline);
+  transition: all 0.15s;
+}
+
+.actionBtn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.actionBtn.active {
+  background: var(--color-surface-cream-strong);
+  color: var(--color-ink);
+  border-color: var(--color-primary);
+}
+
+/* Mobile bottom sheet: keep 5 columns for compact layout */
+.bottomSheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--color-canvas);
+  border-top: 1px solid var(--color-hairline);
+  padding: var(--space-sm) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom, 0px));
+  z-index: 100;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-xs);
+}
+
+.bottomSheet .numBtn {
+  aspect-ratio: auto;
+  min-height: 44px;
+  font: var(--text-title-sm);
+}
+
+@media (min-width: 768px) {
+  .bottomSheet {
+    position: static;
+    border: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 200px;
+    gap: var(--space-sm);
+  }
+
+  .bottomSheet .numBtn {
+    min-height: 52px;
+    font: var(--text-title-lg);
+  }
+}

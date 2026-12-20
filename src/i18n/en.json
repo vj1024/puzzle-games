@@ -1,0 +1,58 @@
+{
+  "app": {
+    "title": "Puzzle Games",
+    "home": "Home"
+  },
+  "home": {
+    "title": "Puzzle Games",
+    "subtitle": "Exercise your brain, relax and play",
+    "slidingPuzzle": {
+      "name": "Sliding Puzzle",
+      "desc": "Slide number tiles into order"
+    },
+    "sudoku": {
+      "name": "Sudoku",
+      "desc": "Classic 9×9 number logic puzzle"
+    }
+  },
+  "common": {
+    "start": "Start Game",
+    "restart": "Restart",
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "Paused",
+    "time": "Time",
+    "steps": "Steps",
+    "bestRecord": "Best Record",
+    "noRecord": "No record",
+    "difficulty": "Difficulty",
+    "completed": "Congratulations!",
+    "newRecord": "New Record!",
+    "undo": "Undo",
+    "redo": "Redo",
+    "notes": "Notes",
+    "notesOn": "Notes ON",
+    "notesOff": "Notes OFF",
+    "check": "Check",
+    "erase": "Erase",
+    "hint": "Hint",
+    "seconds": "sec",
+    "back": "Back"
+  },
+  "slidingPuzzle": {
+    "title": "Sliding Puzzle",
+    "shuffling": "Shuffling...",
+    "size": "{{size}}×{{size}}"
+  },
+  "sudoku": {
+    "title": "Sudoku",
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard"
+  },
+  "history": {
+    "title": "History",
+    "empty": "No completed records yet",
+    "steps": "steps"
+  }
+}
