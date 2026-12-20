@@ -1,5 +1,6 @@
 import { createContext, useContext, useCallback, type ReactNode } from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import type { BoardGameId, Level, Mode, Player } from '../games/board-common/types';
 
 export interface SlidingRecord { time: number; steps: number }
 export interface SudokuRecord { time: number }
@@ -19,11 +20,27 @@ export interface SudokuHistoryEntry {
   completedAt: number;
 }
 
-export type HistoryEntry = SlidingHistoryEntry | SudokuHistoryEntry;
+export interface BoardGameHistoryEntry {
+  game: BoardGameId;
+  mode: Mode;
+  level?: Level;         // 仅人机模式
+  humanPlayer?: Player;  // 仅人机模式
+  winner: Player | null; // null = 和棋
+  reason: string;
+  moves: number;
+  time: number;
+  completedAt: number;
+}
+
+export interface BoardGameStats { win: number; loss: number; draw: number }
+
+export type HistoryEntry = SlidingHistoryEntry | SudokuHistoryEntry | BoardGameHistoryEntry;
 
 interface Records {
   slidingPuzzle: Record<string, SlidingRecord | null>;
   sudoku: Record<string, SudokuRecord | null>;
+  // 可选：旧数据没有这个字段
+  boardGames?: Partial<Record<BoardGameId, Partial<Record<Level, BoardGameStats>>>>;
 }
 
 interface RecordsContextType {
@@ -31,7 +48,11 @@ interface RecordsContextType {
   history: HistoryEntry[];
   saveSlidingRecord: (size: number, time: number, steps: number) => boolean;
   saveSudokuRecord: (difficulty: string, time: number) => boolean;
+  saveBoardGameResult: (entry: Omit<BoardGameHistoryEntry, 'completedAt'>) => void;
+  getBoardGameStats: (game: BoardGameId, level: Level) => BoardGameStats;
 }
+
+const EMPTY_STATS: BoardGameStats = { win: 0, loss: 0, draw: 0 };
 
 const MAX_HISTORY = 1000;
 
@@ -73,8 +94,28 @@ export function RecordsProvider({ children }: { children: ReactNode }) {
     return isNew;
   }, [records, setRecords, pushHistory]);
 
+  const saveBoardGameResult = useCallback((entry: Omit<BoardGameHistoryEntry, 'completedAt'>) => {
+    pushHistory({ ...entry, completedAt: Date.now() });
+    const { game, mode, level, winner, humanPlayer } = entry;
+    if (mode !== 'pve' || !level) return; // 同屏对战只记历史
+    const key: keyof BoardGameStats = winner === null ? 'draw' : winner === humanPlayer ? 'win' : 'loss';
+    setRecords(prev => {
+      const byGame = prev.boardGames?.[game] ?? {};
+      const stats = byGame[level] ?? EMPTY_STATS;
+      return {
+        ...prev,
+        boardGames: { ...prev.boardGames, [game]: { ...byGame, [level]: { ...stats, [key]: stats[key] + 1 } } },
+      };
+    });
+  }, [setRecords, pushHistory]);
+
+  const getBoardGameStats = useCallback(
+    (game: BoardGameId, level: Level) => records.boardGames?.[game]?.[level] ?? EMPTY_STATS,
+    [records],
+  );
+
   return (
-    <RecordsContext.Provider value={{ records, history, saveSlidingRecord, saveSudokuRecord }}>
+    <RecordsContext.Provider value={{ records, history, saveSlidingRecord, saveSudokuRecord, saveBoardGameResult, getBoardGameStats }}>
       {children}
     </RecordsContext.Provider>
   );
