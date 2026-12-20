@@ -24,6 +24,7 @@ const TABS = [
   { game: 'sliding-puzzle', titleKey: 'slidingPuzzle.title' },
   { game: 'sudoku', titleKey: 'sudoku.title' },
   { game: 'gomoku', titleKey: 'gomoku.title' },
+  { game: 'go', titleKey: 'go.title' },
 ] as const;
 type Tab = typeof TABS[number]['game'];
 

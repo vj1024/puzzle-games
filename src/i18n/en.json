@@ -17,6 +17,10 @@
     "gomoku": {
       "name": "Gomoku",
       "desc": "Get five in a row"
+    },
+    "go": {
+      "name": "Go",
+      "desc": "Surround more territory"
     }
   },
   "common": {
@@ -103,6 +107,26 @@
       "five": "Five in a row",
       "forbidden": "Black forbidden move",
       "board-full": "Board full"
+    }
+  },
+  "go": {
+    "title": "Go",
+    "size": "Board",
+    "black": "Black",
+    "white": "White",
+    "pass": "Pass",
+    "passed": "{{name}} passed",
+    "scoring": "Scoring: tap a group to toggle dead",
+    "autoDead": "Auto-detect dead stones",
+    "autoDeadFailed": "Auto-detect failed; mark dead stones by hand",
+    "confirm": "Confirm",
+    "resume": "Resume",
+    "score": "Black {{black}} · White {{white}} (incl. 7.5 komi)",
+    "captures": "Captures B {{black}} W {{white}}",
+    "needIsolation": "vs AI needs a secure, cross-origin-isolated page",
+    "boardLabel": "Go board, {{size}}×{{size}}, {{moves}} moves played, {{name}} to move",
+    "reason": {
+      "score": "by area count"
     }
   }
 }

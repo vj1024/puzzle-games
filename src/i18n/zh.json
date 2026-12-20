@@ -17,6 +17,10 @@
     "gomoku": {
       "name": "五子棋",
       "desc": "横竖斜连成五子获胜"
+    },
+    "go": {
+      "name": "围棋",
+      "desc": "围地多者胜"
     }
   },
   "common": {
@@ -103,6 +107,26 @@
       "five": "连成五子",
       "forbidden": "黑棋禁手",
       "board-full": "棋盘已满"
+    }
+  },
+  "go": {
+    "title": "围棋",
+    "size": "棋盘",
+    "black": "黑棋",
+    "white": "白棋",
+    "pass": "停一手",
+    "passed": "{{name}}停一手",
+    "scoring": "点目：点击棋块切换死活",
+    "autoDead": "自动判断死子",
+    "autoDeadFailed": "自动判断失败，请手动标记",
+    "confirm": "确认结果",
+    "resume": "继续对局",
+    "score": "黑 {{black}} · 白 {{white}}（含贴目 7.5）",
+    "captures": "提子 黑 {{black}} 白 {{white}}",
+    "needIsolation": "人机对战需要安全连接和跨源隔离，当前环境不可用",
+    "boardLabel": "围棋棋盘，{{size}} 路，已下 {{moves}} 手，轮到{{name}}",
+    "reason": {
+      "score": "数子"
     }
   }
 }

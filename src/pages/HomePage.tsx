@@ -9,6 +9,7 @@ export function HomePage() {
     { path: '/sliding-puzzle', icon: '\u{1F522}', nameKey: 'home.slidingPuzzle.name', descKey: 'home.slidingPuzzle.desc' },
     { path: '/sudoku', icon: '\u{1F4CA}', nameKey: 'home.sudoku.name', descKey: 'home.sudoku.desc' },
     { path: '/gomoku', icon: '\u{26AB}', nameKey: 'home.gomoku.name', descKey: 'home.gomoku.desc' },
+    { path: '/go', icon: '\u{26AA}', nameKey: 'home.go.name', descKey: 'home.go.desc' },
   ];
 
   return (

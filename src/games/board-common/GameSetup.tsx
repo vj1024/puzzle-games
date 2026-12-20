@@ -34,11 +34,13 @@ export function SetupOption<T>({ label, options, value, onPick }: {
 }
 
 /** 开局设置：模式、执子、难度，以及各游戏的附加选项（children） */
-export function GameSetup({ value, onChange, onStart, playerNames, children }: {
+export function GameSetup({ value, onChange, onStart, playerNames, startDisabled, children }: {
   value: GameConfig;
   onChange(value: GameConfig): void;
   onStart(): void;
   playerNames: [string, string];
+  /** 当前设置不能开局（原因由 children 说明） */
+  startDisabled?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -71,7 +73,7 @@ export function GameSetup({ value, onChange, onStart, playerNames, children }: {
         </>
       )}
       {children}
-      <Button onClick={onStart}>{t('boardGame.start')}</Button>
+      <Button onClick={onStart} disabled={startDisabled}>{t('boardGame.start')}</Button>
     </div>
   );
 }
