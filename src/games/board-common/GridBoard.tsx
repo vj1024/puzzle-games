@@ -1,4 +1,4 @@
-import { useState, type MouseEvent, type PointerEvent } from 'react';
+import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { pointToIndex, starPoints } from './gridCoords';
 import styles from './GridBoard.module.css';
 
@@ -6,6 +6,8 @@ import styles from './GridBoard.module.css';
 export type PointMark = 'black-area' | 'white-area' | 'dead' | 'forbidden';
 
 const GRADIENT = ['', 'url(#grid-board-black)', 'url(#grid-board-white)'];
+/** 触屏上格子小于这个像素时，落子要点两次（先预览再确认），防止点偏 */
+const CONFIRM_BELOW_PX = 32;
 /** 提示动画每一步的时长（秒），与 CSS 里的动画时长一致 */
 const FLASH_STEP_S = 0.8;
 
@@ -35,6 +37,9 @@ export function GridBoard({ size, cells, lastMove, marks, disabled, label, annou
   flash?: BoardFlash;
 }) {
   const [hover, setHover] = useState<number | null>(null);
+  // 触屏待确认的落子点；cells 变了（有人落子）就作废
+  const [pending, setPending] = useState<{ index: number; cells: (0 | 1 | 2)[] } | null>(null);
+  const pointerType = useRef('mouse');
 
   const indexAt = (e: MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -43,13 +48,23 @@ export function GridBoard({ size, cells, lastMove, marks, disabled, label, annou
   const handleClick = (e: MouseEvent<SVGSVGElement>) => {
     if (disabled) return;
     const i = indexAt(e);
-    if (i !== null) onPoint(i);
+    if (i === null) return;
+    const small = e.currentTarget.getBoundingClientRect().width / size < CONFIRM_BELOW_PX;
+    const needsConfirm = pointerType.current !== 'mouse' && small && hoverColor !== undefined
+      && cells[i] === 0 && marks?.get(i) !== 'forbidden';
+    if (needsConfirm && !(pending?.index === i && pending.cells === cells)) {
+      setPending({ index: i, cells });
+      return;
+    }
+    setPending(null);
+    onPoint(i);
   };
   // 触屏没有悬停，只跟踪鼠标，避免点击后残留预览
   const handleMove = (e: PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === 'mouse') setHover(indexAt(e));
   };
-  const ghost = !disabled && hoverColor && hover !== null && cells[hover] === 0 && marks?.get(hover) !== 'forbidden' ? hover : null;
+  const target = pending && pending.cells === cells ? pending.index : hover;
+  const ghost = !disabled && hoverColor && target !== null && cells[target] === 0 && marks?.get(target) !== 'forbidden' ? target : null;
   const x = (i: number) => (i % size) + 0.5;
   const y = (i: number) => Math.floor(i / size) + 0.5;
 
@@ -61,6 +76,7 @@ export function GridBoard({ size, cells, lastMove, marks, disabled, label, annou
         role="img"
         aria-label={label}
         onClick={handleClick}
+        onPointerDown={e => { pointerType.current = e.pointerType || 'mouse'; }}
         onPointerMove={handleMove}
         onPointerLeave={() => setHover(null)}
       >

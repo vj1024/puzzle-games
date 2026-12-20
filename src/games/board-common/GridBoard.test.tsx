@@ -99,3 +99,42 @@ describe('GridBoard 提示动画', () => {
     expect(document.querySelector('[data-flash-step="0"]')!.getAttribute('data-hold')).toBe('true');
   });
 });
+
+describe('GridBoard 触屏确认落子', () => {
+  function mockRect(px: number) {
+    vi.spyOn(SVGElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      { left: 0, top: 0, width: px, height: px, right: px, bottom: px, x: 0, y: 0, toJSON: () => ({}) } as DOMRect,
+    );
+  }
+  const tap = (svg: Element, r: number, c: number, cell: number, pointerType = 'touch') => {
+    fireEvent.pointerDown(svg, { clientX: (c + 0.5) * cell, clientY: (r + 0.5) * cell, pointerType });
+    fireEvent.click(svg, { clientX: (c + 0.5) * cell, clientY: (r + 0.5) * cell });
+  };
+
+  it('格子小于 32px 时：第一次点放预览，再点同一点才落子', () => {
+    mockRect(180); // 每格 20px
+    const { svg, onPoint } = setup();
+    tap(svg, 4, 4, 20);
+    expect(onPoint).not.toHaveBeenCalled();
+    expect(ghosts()).toHaveLength(1);
+    expect(ghosts()[0].getAttribute('cx')).toBe('4.5');
+    tap(svg, 4, 5, 20); // 点别处：预览移过去
+    expect(onPoint).not.toHaveBeenCalled();
+    expect(ghosts()[0].getAttribute('cx')).toBe('5.5');
+    tap(svg, 4, 5, 20);
+    expect(onPoint).toHaveBeenCalledWith(4 * SIZE + 5);
+  });
+
+  it('格子够大、用鼠标或点到已有棋子时直接回调', () => {
+    mockRect(540); // 每格 60px
+    const big = setup();
+    tap(big.svg, 4, 4, 60);
+    expect(big.onPoint).toHaveBeenCalledTimes(1);
+    document.body.innerHTML = '';
+    mockRect(180);
+    const small = setup();
+    tap(small.svg, 4, 4, 20, 'mouse');
+    tap(small.svg, 0, 0, 20); // 已有棋子（如点目切换死活）
+    expect(small.onPoint.mock.calls).toEqual([[4 * SIZE + 4], [0]]);
+  });
+});
