@@ -26,6 +26,7 @@ const TABS = [
   { game: 'gomoku', titleKey: 'gomoku.title' },
   { game: 'go', titleKey: 'go.title' },
   { game: 'chess', titleKey: 'chess.title' },
+  { game: 'xiangqi', titleKey: 'xiangqi.title' },
 ] as const;
 type Tab = typeof TABS[number]['game'];
 /** 各棋类先手、后手的文案键（国际象棋白方先走） */

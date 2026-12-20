@@ -25,6 +25,10 @@
     "chess": {
       "name": "Chess",
       "desc": "Checkmate the king"
+    },
+    "xiangqi": {
+      "name": "Xiangqi",
+      "desc": "Checkmate the general"
     }
   },
   "common": {
@@ -167,6 +171,18 @@
     }
   },
   "xiangqi": {
-    "river": "River"
+    "river": "River",
+    "title": "Xiangqi",
+    "red": "Red",
+    "black": "Black",
+    "boardLabel": "Xiangqi board",
+    "check": "Check!",
+    "reason": {
+      "checkmate": "Checkmate",
+      "stalemate": "No legal moves",
+      "perpetual-check": "Perpetual check",
+      "repetition": "Threefold repetition",
+      "sixty-move": "Sixty-move rule"
+    }
   }
 }

@@ -25,6 +25,10 @@
     "chess": {
       "name": "国际象棋",
       "desc": "将死对方的王"
+    },
+    "xiangqi": {
+      "name": "中国象棋",
+      "desc": "将死对方的将帅"
     }
   },
   "common": {
@@ -167,6 +171,18 @@
     }
   },
   "xiangqi": {
-    "river": "楚河　　　汉界"
+    "river": "楚河　　　汉界",
+    "title": "中国象棋",
+    "red": "红方",
+    "black": "黑方",
+    "boardLabel": "中国象棋棋盘",
+    "check": "将军！",
+    "reason": {
+      "checkmate": "将死",
+      "stalemate": "困毙",
+      "perpetual-check": "长将判负",
+      "repetition": "三次重复",
+      "sixty-move": "60 回合无吃子"
+    }
   }
 }

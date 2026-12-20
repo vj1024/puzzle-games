@@ -7,6 +7,7 @@ import { Sudoku } from './games/sudoku/Sudoku';
 import { Gomoku } from './games/gomoku/Gomoku';
 import { Go } from './games/go/Go';
 import { Chess } from './games/chess/Chess';
+import { Xiangqi } from './games/xiangqi/Xiangqi';
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="/gomoku" element={<Gomoku />} />
         <Route path="/go" element={<Go />} />
         <Route path="/chess" element={<Chess />} />
+        <Route path="/xiangqi" element={<Xiangqi />} />
       </Route>
     </Routes>
   );

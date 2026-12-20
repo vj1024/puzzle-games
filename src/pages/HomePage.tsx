@@ -11,6 +11,7 @@ export function HomePage() {
     { path: '/gomoku', icon: '\u{26AB}', nameKey: 'home.gomoku.name', descKey: 'home.gomoku.desc' },
     { path: '/go', icon: '\u{26AA}', nameKey: 'home.go.name', descKey: 'home.go.desc' },
     { path: '/chess', icon: '\u{265E}', nameKey: 'home.chess.name', descKey: 'home.chess.desc' },
+    { path: '/xiangqi', icon: '帅', nameKey: 'home.xiangqi.name', descKey: 'home.xiangqi.desc' },
   ];
 
   return (

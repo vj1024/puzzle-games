@@ -6,23 +6,15 @@ import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { useRecords } from '../../store/RecordsContext';
 import { GameControls } from '../board-common/GameControls';
 import { GameSetup } from '../board-common/GameSetup';
-import type { GameConfig, GameOutcome, Level, MoveSource } from '../board-common/types';
+import type { GameConfig, GameOutcome, MoveSource } from '../board-common/types';
 import { useBoardGame } from '../board-common/useBoardGame';
-import { FairyAI, type FairyLevel } from '../fairy/fairyAI';
+import { FAIRY_LEVELS, FairyAI } from '../fairy/fairyAI';
 import { ChessBoard } from './ChessBoard';
 import { checkedKing, chessRules, createChess, sanOf, type ChessPosition } from './engine';
 import styles from './Chess.module.css';
 
 const DEFAULT_CONFIG: GameConfig = { mode: 'pve', humanPlayer: 0, level: 2 };
-/** 各档 Skill Level（-20~20）与每步思考时间：取设计文档第 8 节的初始值，按试玩调整 */
-const AI_LEVELS: Record<Level, FairyLevel> = {
-  1: { skill: -20, movetimeMs: 100 },
-  2: { skill: -10, movetimeMs: 200 },
-  3: { skill: 0, movetimeMs: 500 },
-  4: { skill: 10, movetimeMs: 1000 },
-  5: { skill: 20, movetimeMs: 2000 },
-};
-const defaultAi = () => new FairyAI<ChessPosition>('chess', p => p.moves, AI_LEVELS);
+const defaultAi = () => new FairyAI<ChessPosition>('chess', p => p.moves, FAIRY_LEVELS);
 
 /** Fairy-Stockfish WASM 用了多线程，需要 SharedArrayBuffer */
 const isolated = () => window.crossOriginIsolated === true;
