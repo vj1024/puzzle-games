@@ -44,6 +44,7 @@ export function ChessBoard({ position, orientation, disabled, label, announce, o
   const targets = selected ? legalTargets(position, selected) : [];
   const check = checkedKing(position);
   const last = position.moves[position.moves.length - 1];
+  const movedTo = last?.slice(2, 4);
 
   const flip = orientation === 'black';
   const xy = (sq: Square) => {
@@ -77,6 +78,10 @@ export function ChessBoard({ position, orientation, disabled, label, announce, o
 
   return (
     <div className={styles.wrap}>
+      <div className={styles.ranks} data-coord="rank" aria-hidden>
+        {(flip ? '12345678' : '87654321').split('').map(r => <span key={r}>{r}</span>)}
+      </div>
+      <div className={styles.boardBox}>
       <svg
         className={`${styles.board} ${disabled ? '' : styles.active}`}
         viewBox="0 0 8 8"
@@ -92,18 +97,14 @@ export function ChessBoard({ position, orientation, disabled, label, announce, o
         {last && [last.slice(0, 2), last.slice(2, 4)].map(sq => highlight(sq, styles.last, { 'data-last': sq }))}
         {selected && highlight(selected, styles.selected, {})}
         {check && highlight(check, styles.check, { 'data-check': check })}
-        {/* 坐标：文件字母在最下一行右下角，横排数字在最左一列左上角 */}
-        {[...FILES].map(f => {
-          const { x } = xy(f + 1);
-          return <text key={f} x={x + 0.94} y={7.94} className={styles.coord} textAnchor="end">{f}</text>;
-        })}
-        {[1, 2, 3, 4, 5, 6, 7, 8].map(r => {
-          const { y } = xy('a' + r);
-          return <text key={r} x={0.06} y={y + 0.24} className={styles.coord}>{r}</text>;
-        })}
         {[...pieces].map(([sq, p]) => {
           const { x, y } = xy(sq);
-          return <image key={sq} data-piece={p.color + p.type} href={image(p.color, p.type)} x={x} y={y} width={1} height={1} />;
+          const moved = sq === movedTo;
+          // 刚走动的棋子闪两次；key 带步数，每走一步重新挂载以重播动画
+          return (
+            <image key={moved ? `${sq}#${position.moves.length}` : sq} data-piece={p.color + p.type} data-moved={moved || undefined}
+              className={moved ? styles.moved : undefined} href={image(p.color, p.type)} x={x} y={y} width={1} height={1} />
+          );
         })}
         {targets.map(m => {
           const { x, y } = xy(m.to);
@@ -127,6 +128,10 @@ export function ChessBoard({ position, orientation, disabled, label, announce, o
           </div>
         </div>
       )}
+      </div>
+      <div className={styles.files} data-coord="file" aria-hidden>
+        {(flip ? [...FILES].reverse() : [...FILES]).map(f => <span key={f}>{f}</span>)}
+      </div>
       <div className={styles.srOnly} aria-live="polite">{announce}</div>
     </div>
   );

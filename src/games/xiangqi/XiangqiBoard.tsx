@@ -90,18 +90,25 @@ export function XiangqiBoard({ position, orientation, disabled, label, announce,
           ))}
         </g>
         <text x={4.5} y={5} className={styles.river} textAnchor="middle" dominantBaseline="central">{t('xiangqi.river')}</text>
+        {/* 上一手起止点：棋子背后的实心底色 */}
+        {lastSquares.map(sq => {
+          const { x, y } = xy(sq);
+          return <circle key={'last' + sq} data-last={sq} cx={c(x)} cy={c(y)} r={0.5} className={styles.last} />;
+        })}
         {[...pieces].map(([sq, p]) => {
           const { x, y } = xy(sq);
+          const moved = sq === lastSquares[1];
+          // 刚走动的棋子闪两次；key 带步数，每走一步重新挂载以重播动画
           return (
-            <g key={sq} data-piece={p.color + (p.color === 'r' ? p.type.toUpperCase() : p.type)} data-square={sq}
-              className={p.color === 'r' ? styles.red : styles.black}>
+            <g key={moved ? `${sq}#${position.moves.length}` : sq} data-piece={p.color + (p.color === 'r' ? p.type.toUpperCase() : p.type)}
+              data-square={sq} data-moved={moved || undefined}
+              className={`${p.color === 'r' ? styles.red : styles.black} ${moved ? styles.moved : ''}`}>
               <circle cx={c(x)} cy={c(y)} r={0.44} className={styles.disc} />
               <circle cx={c(x)} cy={c(y)} r={0.37} className={styles.inner} />
               <text x={c(x)} y={c(y)} className={styles.glyph} textAnchor="middle" dominantBaseline="central">{NAMES[p.color][p.type]}</text>
             </g>
           );
         })}
-        {lastSquares.map(sq => ring(sq, styles.last, { 'data-last': sq }))}
         {selected && ring(selected, styles.selected, {})}
         {check && ring(check, styles.check, { 'data-check': check })}
         {targets.map(m => {

@@ -41,6 +41,14 @@
   display: block;
 }
 
+/* 棋子图案：留在行内，行高与 emoji 卡片一致，标题对齐 */
+.pieceIcon {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+}
+
 .card h3 {
   font: var(--text-title-lg);
   margin-bottom: var(--space-xs);

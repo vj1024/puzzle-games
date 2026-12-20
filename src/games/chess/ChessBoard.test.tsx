@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent, screen } from '@testing-library/react';
+import { render, fireEvent, screen, cleanup } from '@testing-library/react';
 import i18n from '../../i18n';
 import { ChessBoard } from './ChessBoard';
 import { chessRules, createChess, type ChessPosition } from './engine';
@@ -90,6 +90,18 @@ describe('国际象棋棋盘', () => {
     setup(p);
     expect(document.querySelector('[data-check]')!.getAttribute('data-check')).toBe('e1');
     expect([...document.querySelectorAll('[data-last]')].map(e => e.getAttribute('data-last')).sort()).toEqual(['d8', 'h4']);
+    expect(document.querySelector('[data-moved]')!.getAttribute('data-piece')).toBe('bq');
+  });
+
+  it('坐标画在棋盘外：白方在下时左侧 8→1、下方 a→h，黑方在下时反过来', () => {
+    setup(createChess());
+    expect(document.querySelector('svg text')).toBeNull();
+    const ranks = () => [...document.querySelectorAll('[data-coord="rank"] span')].map(e => e.textContent).join('');
+    const files = () => [...document.querySelectorAll('[data-coord="file"] span')].map(e => e.textContent).join('');
+    expect([ranks(), files()]).toEqual(['87654321', 'abcdefgh']);
+    cleanup();
+    setup(createChess(), { orientation: 'black' });
+    expect([ranks(), files()]).toEqual(['12345678', 'hgfedcba']);
   });
 
   it('disabled 时点击无反应', () => {

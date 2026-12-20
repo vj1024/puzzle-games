@@ -1,6 +1,38 @@
 .wrap {
   position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 6px;
   width: min(560px, 100vw - 32px);
+}
+
+.boardBox {
+  position: relative;
+}
+
+/* 棋盘外的坐标：左侧横排数字、下方文件字母，各自对齐到格子中线 */
+.ranks,
+.files {
+  display: flex;
+  font-size: 12px;
+  color: var(--color-muted);
+  user-select: none;
+}
+
+.ranks {
+  flex-direction: column;
+}
+
+.files {
+  grid-column: 2;
+}
+
+.ranks span,
+.files span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .board {
@@ -39,11 +71,19 @@
   opacity: 0.6;
 }
 
-.coord {
-  font-size: 0.2px;
-  fill: var(--color-body);
-  opacity: 0.7;
-  pointer-events: none;
+.moved {
+  animation: blink-twice 1s ease-in-out both;
+}
+
+@keyframes blink-twice {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moved {
+    animation: none;
+  }
 }
 
 .target {

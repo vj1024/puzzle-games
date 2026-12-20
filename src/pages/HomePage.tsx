@@ -1,6 +1,16 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import styles from './HomePage.module.css';
+import knight from '../games/chess/pieces/wN.svg';
+
+/** 与象棋棋盘上的棋子同一画法：圆形棋子、内圈、红色"帅" */
+const XIANGQI_ICON = (
+  <svg viewBox="0 0 1 1" className={styles.pieceIcon} aria-hidden>
+    <circle cx={0.5} cy={0.5} r={0.46} fill="var(--color-surface-card)" stroke="var(--color-error)" strokeWidth={0.04} />
+    <circle cx={0.5} cy={0.5} r={0.38} fill="none" stroke="var(--color-error)" strokeWidth={0.02} />
+    <text x={0.5} y={0.5} fill="var(--color-error)" fontSize={0.52} fontWeight={600} textAnchor="middle" dominantBaseline="central">帅</text>
+  </svg>
+);
 
 export function HomePage() {
   const { t } = useTranslation();
@@ -10,8 +20,8 @@ export function HomePage() {
     { path: '/sudoku', icon: '\u{1F4CA}', nameKey: 'home.sudoku.name', descKey: 'home.sudoku.desc' },
     { path: '/gomoku', icon: '\u{26AB}', nameKey: 'home.gomoku.name', descKey: 'home.gomoku.desc' },
     { path: '/go', icon: '\u{26AA}', nameKey: 'home.go.name', descKey: 'home.go.desc' },
-    { path: '/chess', icon: '\u{265E}', nameKey: 'home.chess.name', descKey: 'home.chess.desc' },
-    { path: '/xiangqi', icon: '帅', nameKey: 'home.xiangqi.name', descKey: 'home.xiangqi.desc' },
+    { path: '/chess', icon: <img src={knight} alt="" className={styles.pieceIcon} />, nameKey: 'home.chess.name', descKey: 'home.chess.desc' },
+    { path: '/xiangqi', icon: XIANGQI_ICON, nameKey: 'home.xiangqi.name', descKey: 'home.xiangqi.desc' },
   ];
 
   return (

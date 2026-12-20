@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import i18n from '../../i18n';
 import { XiangqiBoard } from './XiangqiBoard';
-import { createXiangqi, fromCells, type XiangqiPosition } from './engine';
+import { createXiangqi, fromCells, xiangqiRules, type XiangqiPosition } from './engine';
 
 const CELL = 40;
 
@@ -60,8 +60,9 @@ describe('中国象棋棋盘', () => {
   });
 
   it('上一手起止点高亮', () => {
-    setup({ ...createXiangqi(), moves: ['h3e3'] });
+    setup(xiangqiRules.play(createXiangqi(), 'h3e3')!);
     expect([...document.querySelectorAll('[data-last]')].map(e => e.getAttribute('data-last')).sort()).toEqual(['e3', 'h3']);
+    expect(document.querySelector('[data-moved]')!.getAttribute('data-square')).toBe('e3');
   });
 
   it('disabled 时点击无反应', () => {

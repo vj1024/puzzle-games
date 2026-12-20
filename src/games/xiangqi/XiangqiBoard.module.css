@@ -65,15 +65,35 @@
   fill: var(--color-ink);
 }
 
-.last,
 .selected,
 .check {
   fill: none;
   stroke-width: 0.07;
 }
 
+/* 上一手：起点一块实心底色，终点在棋子外露出一圈，并给棋子底色着色 */
 .last {
-  stroke: var(--color-warning);
+  fill: var(--color-success);
+  opacity: 0.75;
+}
+
+.moved .disc {
+  fill: color-mix(in srgb, var(--color-success) 30%, var(--color-surface-card));
+}
+
+.moved {
+  animation: blink-twice 1s ease-in-out both;
+}
+
+@keyframes blink-twice {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75% { opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moved {
+    animation: none;
+  }
 }
 
 .selected {
