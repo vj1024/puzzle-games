@@ -12,10 +12,10 @@ class FakeWorker implements WorkerLike {
   lastId() { return this.posted[this.posted.length - 1].id; }
 }
 
-function setup(timeoutMs?: number) {
+function setup(options?: ConstructorParameters<typeof AIClient>[1]) {
   const workers: FakeWorker[] = [];
   const factory = vi.fn(() => { const w = new FakeWorker(); workers.push(w); return w; });
-  const client = new AIClient<string, number>(factory, timeoutMs);
+  const client = new AIClient<string, number>(factory, options);
   return { client, factory, workers };
 }
 
@@ -93,7 +93,7 @@ describe('AIClient', () => {
 
   it('超时', async () => {
     vi.useFakeTimers();
-    const { client } = setup(1000);
+    const { client } = setup({ timeoutMs: 1000 });
     const p = client.request('p', 1);
     const check = expect(p).rejects.toThrow(AI_TIMEOUT);
     vi.advanceTimersByTime(1000);
@@ -123,6 +123,32 @@ describe('AIClient', () => {
     client.dispose();
     expect(workers[0].terminated).toBe(1);
     await expect(p).rejects.toThrow(AI_CANCELLED);
+  });
+});
+
+describe('AIClient cancelByMessage', () => {
+  it('cancelByMessage 时 cancel 发取消消息且不终止 worker', async () => {
+    const { client, workers, factory } = setup({ cancelByMessage: true });
+    const p = client.request('p', 1);
+    const id = workers[0].lastId();
+    client.cancel();
+    await expect(p).rejects.toThrow(AI_CANCELLED);
+    expect(workers[0].posted[workers[0].posted.length - 1]).toEqual({ id, cancel: true });
+    expect(workers[0].terminated).toBe(0);
+    client.request('p', 1).catch(() => {});
+    expect(factory).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancelByMessage 时新请求取代旧请求也只发取消消息', async () => {
+    const { client, workers } = setup({ cancelByMessage: true });
+    const p1 = client.request('a', 1);
+    const id1 = workers[0].lastId();
+    const p2 = client.request('b', 1);
+    await expect(p1).rejects.toThrow(AI_CANCELLED);
+    expect(workers[0].posted).toContainEqual({ id: id1, cancel: true });
+    expect(workers[0].terminated).toBe(0);
+    workers[0].reply({ id: workers[0].lastId(), move: 9 });
+    await expect(p2).resolves.toBe(9);
   });
 });
 

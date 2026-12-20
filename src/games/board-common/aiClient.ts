@@ -35,10 +35,16 @@ export class AIClient<P, M> implements MoveSource<P, M> {
 
   private createWorker: () => WorkerLike;
   private timeoutMs: number;
+  private cancelByMessage: boolean;
 
-  constructor(createWorker: () => WorkerLike, timeoutMs = 30_000) {
+  /**
+   * cancelByMessage：取消时只向 worker 发 { id, cancel: true }（由 worker 自行停止计算），
+   * 不终止 worker。适用于重启代价高的引擎（如 KataGo 需要重新加载网络）。
+   */
+  constructor(createWorker: () => WorkerLike, options: { timeoutMs?: number; cancelByMessage?: boolean } = {}) {
     this.createWorker = createWorker;
-    this.timeoutMs = timeoutMs;
+    this.timeoutMs = options.timeoutMs ?? 30_000;
+    this.cancelByMessage = options.cancelByMessage ?? false;
   }
 
   request(position: P, level: Level): Promise<M> {
@@ -58,10 +64,15 @@ export class AIClient<P, M> implements MoveSource<P, M> {
     });
   }
 
-  /** 有计算在跑时直接终止 worker（worker 单线程，否则会把旧请求算完才处理新请求），下次请求再重建 */
+  /** 有计算在跑时停止它：默认直接终止 worker（单线程 worker 否则会把旧请求算完），下次请求再重建 */
   cancel(): void {
     if (!this.pending) return;
-    this.settle(this.pending.id, new Error(AI_CANCELLED));
+    const { id } = this.pending;
+    this.settle(id, new Error(AI_CANCELLED));
+    if (this.cancelByMessage) {
+      this.worker?.postMessage({ id, cancel: true });
+      return;
+    }
     this.worker?.terminate();
     this.worker = null;
   }
