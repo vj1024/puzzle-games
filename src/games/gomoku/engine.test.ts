@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { GOMOKU_SIZE, createGomoku, gomokuRules, type GomokuPosition, type Stone } from './engine';
+import { GOMOKU_SIZE, createGomoku, gomokuRules, winningLine, type GomokuPosition, type Stone } from './engine';
 import { at, playAll } from './testUtils';
 
 const { play, outcome, toMove } = gomokuRules;
@@ -11,6 +11,24 @@ function blackLine(rule: 'freestyle' | 'renju', blacks: number[]) {
   blacks.forEach((b, i) => { seq.push(b); if (i < blacks.length - 1) seq.push(whites[i]); });
   return playAll(rule, seq);
 }
+
+describe('winningLine', () => {
+  it('返回最后一手所在的五连（含长连）', () => {
+    // 黑 (7,3)~(7,7)，白下在第 9 行
+    const p = playAll('freestyle', [at(7, 3), at(9, 3), at(7, 4), at(9, 4), at(7, 5), at(9, 5), at(7, 6), at(9, 6), at(7, 7)]);
+    expect(winningLine(p)).toEqual([at(7, 3), at(7, 4), at(7, 5), at(7, 6), at(7, 7)]);
+    expect(winningLine(createGomoku('freestyle'))).toEqual([]);
+    const notYet = playAll('freestyle', [at(7, 3), at(9, 3)]);
+    expect(winningLine(notYet)).toEqual([]);
+  });
+
+  it('连珠规则下黑棋长连不是获胜线', () => {
+    // 黑 (7,2)(7,3)(7,4) + (7,6)(7,7)，最后下 (7,5) 成六连
+    const p = playAll('renju', [at(7, 2), at(0, 0), at(7, 3), at(0, 2), at(7, 4), at(0, 4), at(7, 6), at(0, 6), at(7, 7), at(0, 8), at(7, 5)]);
+    expect(gomokuRules.outcome(p)?.reason).toBe('forbidden');
+    expect(winningLine(p)).toEqual([]);
+  });
+});
 
 describe('五子棋规则', () => {
   it('落在已有棋子上或越界返回 null', () => {

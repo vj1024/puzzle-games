@@ -35,6 +35,27 @@ export function runLength(cells: Stone[], index: number, dr: number, dc: number)
   return n;
 }
 
+/** 最后一手所在的获胜连线（五连或可算赢的长连）的全部棋子，按下标排序；没有则为空 */
+export function winningLine(p: GomokuPosition): number[] {
+  const last = p.moves[p.moves.length - 1];
+  if (last === undefined) return [];
+  const color = p.cells[last];
+  // 连珠规则下黑棋只有恰好五连才算赢，长连是禁手
+  const wins = (n: number) => (color === 2 || p.rule === 'freestyle' ? n >= 5 : n === 5);
+  for (const [dr, dc] of DIRECTIONS) {
+    const line = [last];
+    for (const sign of [1, -1]) {
+      for (let k = 1; ; k++) {
+        const i = step(last, dr * sign, dc * sign, k);
+        if (i < 0 || p.cells[i] !== color) break;
+        line.push(i);
+      }
+    }
+    if (wins(line.length)) return line.sort((a, b) => a - b);
+  }
+  return [];
+}
+
 export function createGomoku(rule: GomokuRule): GomokuPosition {
   return { rule, cells: Array(CELLS).fill(0), moves: [] };
 }

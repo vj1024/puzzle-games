@@ -75,6 +75,9 @@ describe('围棋页面', () => {
     clickPoint(1, 0);
     expect(stones()).toBe(2);
     expect(screen.getByText('提子 黑 1 白 0')).toBeTruthy();
+    // 先闪围住对方的两颗黑子，再闪被提的白子后消失
+    expect(document.querySelectorAll('[data-flash-step="0"]')).toHaveLength(2);
+    expect(document.querySelectorAll('[data-vanish="2"]')).toHaveLength(1);
   });
 
   it('双方停一手进入点目', () => {

@@ -80,3 +80,45 @@
   opacity: 0.5;
   pointer-events: none;
 }
+
+/* 提示动画：光晕闪两次（0.8s，与 GridBoard.tsx 的 FLASH_STEP_S 一致） */
+.flash {
+  fill: var(--color-error);
+  opacity: 0;
+  pointer-events: none;
+  animation: flash-twice 0.8s ease-in-out both;
+}
+
+.flashHold {
+  animation-name: flash-twice-hold;
+}
+
+/* 已被提走的子：闪两次后消失；动画开始前保持可见 */
+.vanish {
+  pointer-events: none;
+  animation: vanish-twice 0.8s ease-in-out both;
+}
+
+@keyframes flash-twice {
+  0%, 50%, 100% { opacity: 0; }
+  25%, 75% { opacity: 0.75; }
+}
+
+@keyframes flash-twice-hold {
+  0%, 50% { opacity: 0; }
+  25%, 75%, 100% { opacity: 0.75; }
+}
+
+@keyframes vanish-twice {
+  0%, 50% { opacity: 1; }
+  25%, 75% { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash,
+  .vanish {
+    animation-duration: 1ms;
+    animation-delay: 0s !important;
+  }
+}

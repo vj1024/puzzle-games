@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createGo, goRules, type GoMove, type GoPosition } from './engine';
+import { captureInfo, createGo, goRules, type GoMove, type GoPosition } from './engine';
 import { zobristKey } from './zobrist';
 import { positionFrom, pt } from './testUtils';
 
@@ -97,6 +97,13 @@ describe('围棋规则', () => {
     p = goRules.play(p, { type: 'toggleDead', index: pt(4, 4, S) })!;
     p = goRules.play(p, { type: 'score' })!;
     expect(goRules.moveCount!(p)).toBe(3);
+  });
+
+  it('captureInfo：被提的子与围住它们的子', () => {
+    const before = positionFrom(S, ['OX']);
+    const after = play(before, 1, 0)!;
+    expect(captureInfo(before, after)).toEqual({ captured: [0], attackers: [pt(0, 1, S), pt(1, 0, S)] });
+    expect(captureInfo(createGo(S), play(createGo(S), 4, 4)!)).toBeNull();
   });
 
   it('点目阶段 awaitingHumans 为 true', () => {

@@ -70,6 +70,7 @@ describe('五子棋页面', () => {
     clickPoint(7, 7);
     expect(screen.getByText('黑棋胜')).toBeTruthy();
     expect(screen.getByText('连成五子')).toBeTruthy();
+    expect(document.querySelectorAll('[data-flash-step="0"][data-hold="true"]')).toHaveLength(5);
     cleanup();
     render(<MemoryRouter><RecordsProvider><HistoryPage /></RecordsProvider></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: '五子棋' }));

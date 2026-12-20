@@ -64,6 +64,20 @@ export function groupAt(cells: GoStone[], size: GoSize, index: number): { stones
   return { stones, liberties: [...liberties] };
 }
 
+/** next 由 prev 落一子得到且提了子时：被提的点，以及与之相邻的落子方棋子（"围住它们的子"）；否则 null */
+export function captureInfo(prev: GoPosition, next: GoPosition): { captured: number[]; attackers: number[] } | null {
+  const last = next.moves[next.moves.length - 1];
+  if (last?.type !== 'play' || next.moves.length !== prev.moves.length + 1) return null;
+  const captured = prev.cells.flatMap((s, i) => (s !== 0 && next.cells[i] === 0 ? [i] : []));
+  if (!captured.length) return null;
+  const color = next.cells[last.index];
+  const attackers = new Set<number>();
+  for (const i of captured) {
+    for (const n of neighbors(i, next.size)) if (next.cells[n] === color) attackers.add(n);
+  }
+  return { captured, attackers: [...attackers].sort((a, b) => a - b) };
+}
+
 function placeStone(p: GoPosition, index: number): GoPosition | null {
   if (!Number.isInteger(index) || index < 0 || index >= p.cells.length || p.cells[index] !== 0) return null;
   const color: GoStone = p.moves.length % 2 === 0 ? 1 : 2;

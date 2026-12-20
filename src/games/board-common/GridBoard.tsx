@@ -6,9 +6,21 @@ import styles from './GridBoard.module.css';
 export type PointMark = 'black-area' | 'white-area' | 'dead';
 
 const GRADIENT = ['', 'url(#grid-board-black)', 'url(#grid-board-white)'];
+/** 提示动画每一步的时长（秒），与 CSS 里的动画时长一致 */
+const FLASH_STEP_S = 0.8;
+
+/**
+ * 提示动画：各步依次在 points 背后画光晕闪两次。
+ * vanish：这些点上的棋子已被提走，先画出临时棋子，闪完后消失；hold：闪完后光晕保持。
+ * key 变化时重新播放。
+ */
+export interface BoardFlash {
+  key: string | number;
+  steps: { points: number[]; vanish?: 1 | 2; hold?: boolean }[];
+}
 
 /** 通用 N 路棋盘（五子棋、围棋共用）：交叉点在每格中心，viewBox 每格 1 单位 */
-export function GridBoard({ size, cells, lastMove, marks, disabled, label, announce, onPoint, hoverColor }: {
+export function GridBoard({ size, cells, lastMove, marks, disabled, label, announce, onPoint, hoverColor, flash }: {
   size: number;
   cells: (0 | 1 | 2)[];
   lastMove?: number;
@@ -20,6 +32,7 @@ export function GridBoard({ size, cells, lastMove, marks, disabled, label, annou
   onPoint(index: number): void;
   /** 落子预览：鼠标悬停在空点上时画这个颜色的半透明棋子；不传则不预览 */
   hoverColor?: 1 | 2;
+  flash?: BoardFlash;
 }) {
   const [hover, setHover] = useState<number | null>(null);
 
@@ -70,6 +83,22 @@ export function GridBoard({ size, cells, lastMove, marks, disabled, label, annou
           </g>
         ))}
         {starPoints(size).map(i => <circle key={i} cx={x(i)} cy={y(i)} r={0.1} className={styles.star} />)}
+        {flash && (
+          <g key={flash.key}>
+            {flash.steps.flatMap((st, k) => st.points.map(i => (
+              <circle
+                key={`f${k}-${i}`}
+                data-flash-step={k}
+                data-hold={st.hold ? 'true' : undefined}
+                cx={x(i)}
+                cy={y(i)}
+                r={0.5}
+                className={`${styles.flash} ${st.hold ? styles.flashHold : ''}`}
+                style={{ animationDelay: `${k * FLASH_STEP_S}s` }}
+              />
+            )))}
+          </g>
+        )}
         {cells.map((s, i) => s !== 0 && (
           <circle
             key={i}
@@ -94,6 +123,22 @@ export function GridBoard({ size, cells, lastMove, marks, disabled, label, annou
         ))}
         {lastMove !== undefined && cells[lastMove] !== 0 && (
           <circle cx={x(lastMove)} cy={y(lastMove)} r={0.12} className={styles.lastMove} />
+        )}
+        {flash && (
+          <g key={`v${flash.key}`}>
+            {flash.steps.flatMap((st, k) => (st.vanish ? st.points.map(i => (
+              <circle
+                key={`v${k}-${i}`}
+                data-vanish={st.vanish}
+                cx={x(i)}
+                cy={y(i)}
+                r={0.44}
+                fill={GRADIENT[st.vanish!]}
+                className={`${styles.vanish} ${st.vanish === 2 ? styles.white : ''}`}
+                style={{ animationDelay: `${k * FLASH_STEP_S}s` }}
+              />
+            )) : []))}
+          </g>
         )}
         {ghost !== null && (
           <circle data-ghost={hoverColor} cx={x(ghost)} cy={y(ghost)} r={0.44} fill={GRADIENT[hoverColor!]} className={styles.ghost} />

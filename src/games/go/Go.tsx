@@ -6,10 +6,10 @@ import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { useRecords } from '../../store/RecordsContext';
 import { GameControls } from '../board-common/GameControls';
 import { GameSetup, SetupOption } from '../board-common/GameSetup';
-import { GridBoard, type PointMark } from '../board-common/GridBoard';
+import { GridBoard, type BoardFlash, type PointMark } from '../board-common/GridBoard';
 import type { GameConfig, GameOutcome, MoveSource } from '../board-common/types';
 import { useBoardGame } from '../board-common/useBoardGame';
-import { createGo, GO_SIZES, goRules, type GoMove, type GoPosition, type GoSize } from './engine';
+import { captureInfo, createGo, GO_SIZES, goRules, type GoMove, type GoPosition, type GoSize } from './engine';
 import { GoAI } from './goAI';
 import { toGtp } from './katagoQuery';
 import { scoreArea } from './scoring';
@@ -85,6 +85,17 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
     return m;
   }, [position, area]);
 
+  // 吃子提示：先闪围住对方的子，再闪被提的子后消失
+  const flash = useMemo((): BoardFlash | undefined => {
+    const prev = positions[positions.length - 2];
+    const info = prev && position ? captureInfo(prev, position) : null;
+    if (!info || !position || !prev) return undefined;
+    return {
+      key: position.moves.length,
+      steps: [{ points: info.attackers }, { points: info.captured, vanish: prev.cells[info.captured[0]] as 1 | 2 }],
+    };
+  }, [positions, position]);
+
   const resultTitle = (o: GameOutcome) => {
     if (config?.mode === 'pve') return t(o.winner === config.humanPlayer ? 'boardGame.youWin' : 'boardGame.youLose');
     return o.winner === null ? t('boardGame.draw') : t('boardGame.wins', { name: names[o.winner] });
@@ -149,6 +160,7 @@ export function Go({ createAi = () => new GoAI() }: { createAi?: () => GoEngine 
             announce={lastMove ? `${names[1 - toMove]} ${lastMove.type === 'play' ? toGtp(lastMove.index, position.size) : t('go.pass')}` : ''}
             onPoint={onPoint}
             hoverColor={scoring ? undefined : toMove === 0 ? 1 : 2}
+            flash={flash}
           />
           {scoring && area && !outcome ? (
             <ScorePanel

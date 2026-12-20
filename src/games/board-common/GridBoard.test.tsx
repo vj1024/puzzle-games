@@ -66,3 +66,28 @@ describe('GridBoard 落子预览', () => {
     expect(onPoint.mock.calls).toEqual([[2 * SIZE + 4], [0]]);
   });
 });
+
+describe('GridBoard 提示动画', () => {
+  it('按步骤画光晕，后一步延迟开始', () => {
+    setup({ flash: { key: 1, steps: [{ points: [0, 1] }, { points: [2], vanish: 1 }] } });
+    const step0 = document.querySelectorAll('[data-flash-step="0"]');
+    const step1 = document.querySelectorAll('[data-flash-step="1"]');
+    expect(step0).toHaveLength(2);
+    expect(step1).toHaveLength(1);
+    expect((step0[0] as SVGElement).style.animationDelay).toBe('0s');
+    expect((step1[0] as SVGElement).style.animationDelay).not.toBe('0s');
+  });
+
+  it('vanish 在已被提走的点画临时棋子', () => {
+    setup({ flash: { key: 1, steps: [{ points: [0] }, { points: [2, 3], vanish: 1 }] } });
+    const ghosts = document.querySelectorAll('[data-vanish]');
+    expect(ghosts).toHaveLength(2);
+    expect(ghosts[0].getAttribute('data-vanish')).toBe('1');
+    expect(document.querySelectorAll('[data-stone]')).toHaveLength(1); // 正式棋子不变
+  });
+
+  it('hold 的光晕闪完保持', () => {
+    setup({ flash: { key: 1, steps: [{ points: [0], hold: true }] } });
+    expect(document.querySelector('[data-flash-step="0"]')!.getAttribute('data-hold')).toBe('true');
+  });
+});
