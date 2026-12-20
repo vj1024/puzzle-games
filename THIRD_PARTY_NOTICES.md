@@ -16,7 +16,7 @@
 
 ## AI 引擎
 
-五子棋 AI 为本项目自研。
+五子棋 AI、中国象棋规则为本项目自研。
 
 围棋 AI 的 WebAssembly 引擎（`public/katago/`）由 `scripts/build-katago-wasm.py` 从源码编译，包含以下组件；各组件许可证全文见 [`public/katago/NOTICE.txt`](public/katago/NOTICE.txt)。
 
@@ -35,7 +35,7 @@
 
 构建脚本 `scripts/build-katago-wasm.py` 与 `scripts/katago-entry.cpp` 改编自 [Sir-Teo/web-katrain](https://github.com/Sir-Teo/web-katrain)（MIT，许可证见 `scripts/web-katrain-LICENSE`）。
 
-国际象棋（及将来的中国象棋）AI 的 WebAssembly 引擎（`public/fairy-stockfish/`）由 `scripts/build-fairy-stockfish-wasm.py` 从源码编译，包含以下组件；许可证全文见 [`public/fairy-stockfish/NOTICE.txt`](public/fairy-stockfish/NOTICE.txt)。
+国际象棋与中国象棋 AI 的 WebAssembly 引擎（`public/fairy-stockfish/`）由 `scripts/build-fairy-stockfish-wasm.py` 从源码编译，包含以下组件；许可证全文见 [`public/fairy-stockfish/NOTICE.txt`](public/fairy-stockfish/NOTICE.txt)。
 
 | 组件 | 版本 | 许可证 | 源码 |
 |---|---|---|---|

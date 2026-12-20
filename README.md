@@ -83,9 +83,12 @@
 - 引擎**不带 NNUE 神经网络**（官方网络 47.7 MB，不适合网页），用经典评估，wasm 约 1 MB；同样需要跨源隔离
 - 棋子图形为 lichess 的 cburnett（Colin M.L. Burnett，GPLv2+）
 
-### 后续棋类
+### 6. 中国象棋（Xiangqi）
 
-中国象棋将接着加入（复用同一个 Fairy-Stockfish 引擎），设计见 `docs/superpowers/specs/2026-12-20-board-games-design.md`。
+- 规则为本项目自研：马蹩腿、象塞眼且不过河、士和将帅不出九宫、炮隔一子吃子、兵过河后可横走、将帅不能照面；走法生成与 Fairy-Stockfish 逐步交叉验证（初始局面 perft 1–3 = 44 / 1,920 / 79,666）
+- 终局：将死、**困毙判负**（无子可走，与国际象棋的逼和不同）；重复局面中一方每步都在将军则**长将方判负**，其他三次重复判和；60 回合（120 步）无吃子判和；不做"长捉"裁定
+- 先点己方棋子、再点可走点走子；人执黑时棋盘翻转；上一手起止点、被将军的将帅高亮，并提示"将军！"
+- 人机 AI 与国际象棋共用 Fairy-Stockfish（`UCI_Variant=xiangqi`），5 档难度相同
 
 ## 技术架构
 
@@ -175,13 +178,18 @@ puzzle-games/
 │   │   │   └── goAI.ts                 # 主线程侧的引擎接口
 │   │   ├── fairy/                      # Fairy-Stockfish 接入（国际象棋、象棋共用）
 │   │   │   ├── fairySession.ts         # UCI 收发、搜索串行、中止
+│   │   │   ├── fairyWorker.ts          # worker 消息处理（可测）
 │   │   │   ├── fairy.worker.ts         # worker 入口
 │   │   │   └── fairyAI.ts              # 主线程侧的 MoveSource
-│   │   └── chess/
-│   │       ├── Chess.tsx               # 页面
-│   │       ├── ChessBoard.tsx          # 8×8 棋盘（点选走子、升变选子）
-│   │       ├── engine.ts               # chess.js 适配、自动判和
-│   │       └── pieces/                 # cburnett 棋子 SVG
+│   │   ├── chess/
+│   │   │   ├── Chess.tsx               # 页面
+│   │   │   ├── ChessBoard.tsx          # 8×8 棋盘（点选走子、升变选子）
+│   │   │   ├── engine.ts               # chess.js 适配、自动判和
+│   │   │   └── pieces/                 # cburnett 棋子 SVG
+│   │   └── xiangqi/
+│   │       ├── Xiangqi.tsx             # 页面
+│   │       ├── XiangqiBoard.tsx        # 9×10 棋盘（河界、九宫、汉字棋子）
+│   │       └── engine.ts               # 走法生成、长将 / 困毙 / 重复 / 60 回合判定
 │   ├── hooks/                # 通用 hooks
 │   │   ├── useTimer.ts       # 计时 hook
 │   │   └── useLocalStorage.ts # localStorage 封装
@@ -213,6 +221,7 @@ puzzle-games/
 | `/gomoku`         | 五子棋   | 游戏页面（开局设置 → 对局）    |
 | `/go`             | 围棋    | 游戏页面（开局设置 → 对局 → 点目） |
 | `/chess`          | 国际象棋  | 游戏页面（开局设置 → 对局）    |
+| `/xiangqi`        | 中国象棋  | 游戏页面（开局设置 → 对局）    |
 | `/history`        | 历史记录  | 所有已完成对局          |
 
 ### 设计规范
@@ -264,7 +273,7 @@ interface StorageSchema {
   history: Array<   // 已完成对局，最新在前，最多 1000 条
     | { game: 'sliding-puzzle'; size: number; time: number; steps: number; completedAt: number }
     | { game: 'sudoku'; difficulty: string; time: number; completedAt: number }
-    | { game: 'gomoku' | 'go' | 'chess'; variant?: string /* 围棋：棋盘大小 */; mode: 'pvp' | 'pve'; level?: 1|2|3|4|5; humanPlayer?: 0|1;
+    | { game: 'gomoku' | 'go' | 'chess' | 'xiangqi'; variant?: string /* 围棋：棋盘大小 */; mode: 'pvp' | 'pve'; level?: 1|2|3|4|5; humanPlayer?: 0|1;
         winner: 0 | 1 | null; reason: string; moves: number; time: number; completedAt: number }
   >;
   settings: {
@@ -274,8 +283,8 @@ interface StorageSchema {
   slidingPuzzleSize: string; // 华容道上次选择的尺寸
   'boardGameConfig:gomoku': { mode; humanPlayer; level; rule: 'freestyle' | 'renju' }; // 五子棋上次的开局设置
   'boardGameConfig:go': { mode; humanPlayer; level; size: 9 | 13 | 19 };            // 围棋上次的开局设置
-  'boardGameConfig:chess': { mode; humanPlayer; level };                           // 国际象棋上次的开局设置
-  'boardGameSave:gomoku' | 'boardGameSave:go' | 'boardGameSave:chess': {  // 进行中的对局（恢复时重放校验）
+  'boardGameConfig:chess' | 'boardGameConfig:xiangqi': { mode; humanPlayer; level }; // 国际象棋、象棋上次的开局设置
+  'boardGameSave:gomoku' | 'boardGameSave:go' | 'boardGameSave:chess' | 'boardGameSave:xiangqi': {  // 进行中的对局（恢复时重放校验）
     config: { mode; humanPlayer; level }; initial: Position; moves: Move[]; startedAt: number;
   };
 }
@@ -313,7 +322,7 @@ interface StorageSchema {
 - [x] M1：GPL-3.0 许可证、棋类公共层、五子棋（无禁手 / 连珠，5 档自研 AI）
 - [x] M2：围棋（9/13/19 路，中国规则数子，AI 基于 KataGo）
 - [x] M3：国际象棋（chess.js 规则，Fairy-Stockfish AI）
-- [ ] M4：中国象棋（自研规则，Fairy-Stockfish AI）
+- [x] M4：中国象棋（自研规则，Fairy-Stockfish AI）
 
 ## 许可证
 
